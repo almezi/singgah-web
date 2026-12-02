@@ -23,6 +23,14 @@ After step 2 you can check it worked: **Table Editor** → `spots` shows the tab
 14 columns (id, name, type, lat, lng, water, hours, bike_parking, women_friendly, notes,
 status, source, last_verified_at, created_at).
 
+### v0.2 files (suggestions, owner review page, spam limits)
+
+Run these after the five files above, in this order, one query each:
+`status-hidden.sql` → `suggestions.sql` → `admin.sql` → `spam-limits.sql`.
+`spam-limits.sql` caps how many pending spots (200) and suggestions (300, max 5 per spot) can wait
+at once. It cannot stop a determined attacker, only keep the queue from growing without bound;
+see the comment at the top of the file. Clear the queue on `/tinjau.html` to free slots.
+
 ## 2. How to approve a pending spot (the owner's only admin job)
 
 1. Dashboard → **Table Editor** → `spots`.

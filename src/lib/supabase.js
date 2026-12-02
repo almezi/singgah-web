@@ -11,7 +11,12 @@ import { SUGGEST_FIELDS } from './suggestionView';
 // aplikasi tetap jalan (UI tampil normal) — panggilan database baru melempar pesan jelas.
 export const supabase = (() => {
   try {
-    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Klien publik TANPA sesi login: tidak menyimpan, memulihkan, atau membaca sesi apa pun.
+    // Jadi pemilik yang sedang login di tinjau.html tidak membuat halaman publik berjalan
+    // sebagai role `authenticated` (semua aturan tulis publik hanya untuk `anon`).
+    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
   } catch (err) {
     // Jangan diam-diam: di dev tampilkan sebabnya agar salah isi config.js mudah ketemu.
     if (import.meta.env.DEV) console.error('[supabase] createClient gagal — cek src/lib/config.js:', err);

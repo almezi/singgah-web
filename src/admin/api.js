@@ -1,14 +1,28 @@
 // src/admin/api.js — satu-satunya file admin yang bicara ke Supabase (kontrak: docs/api-contract.md §8.4).
-// Memakai klien anon yang sama; hak lebih datang dari sesi login + is_admin() di RLS, bukan dari kunci.
+// Memakai kunci anon yang sama; hak lebih datang dari sesi login + is_admin() di RLS, bukan dari kunci.
+// Klien admin ini TERPISAH dari klien publik (src/lib/supabase.js): sesi login disimpan di
+// kunci localStorage sendiri, sehingga halaman publik tidak pernah ikut "login sebagai pemilik".
 
-import { supabase } from '../lib/supabase.js';
+import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../lib/config.js';
 
-// Sama seperti assertClient di supabase.js: beri pesan jelas bila config.js belum diisi.
+const adminClient = (() => {
+  try {
+    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { storageKey: 'singgah-admin-auth' },
+    });
+  } catch (err) {
+    if (import.meta.env.DEV) console.error('[admin] createClient gagal — cek src/lib/config.js:', err);
+    return null;
+  }
+})();
+
+// Beri pesan jelas bila config.js belum diisi.
 function client() {
-  if (!supabase) {
+  if (!adminClient) {
     throw new Error('SUPABASE_URL / SUPABASE_ANON_KEY belum diisi di src/lib/config.js');
   }
-  return supabase;
+  return adminClient;
 }
 
 // Kolom yang boleh diubah lewat updateSpot (§8.4) — selain ini diabaikan.

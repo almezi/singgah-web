@@ -208,7 +208,10 @@ toast. The sheet never imports `supabase.js` or `useSpots`.
 
 ### 8.4 Admin API (`src/admin/api.js`, lane R1)
 
-The only admin file that talks to Supabase. Uses the same anon client from `src/lib/supabase.js`.
+The only admin file that talks to Supabase. It creates its **own** client with the same anon key and
+`auth.storageKey = 'singgah-admin-auth'`. The public client in `src/lib/supabase.js` keeps no session
+(`persistSession: false`), so being signed in at `/tinjau.html` never changes how the public app talks
+to the database (public write policies are `to anon` only).
 The signed-in session plus `is_admin()` in RLS gives the owner more rights; the key stays anon.
 
 | Export | Shape | Does |
