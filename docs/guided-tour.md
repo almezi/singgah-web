@@ -166,5 +166,47 @@ Read these in this order once they exist:
 
 ---
 
+## v0.2 files (not in the v0.1 MVP), in reading order
+
+*Added for "Sarankan perubahan" and the owner review page. Design: `docs/proposal-sarankan-perubahan.md`;
+exact names: `docs/api-contract.md` §8. Read them after the v0.1 files above.*
+
+37. ✅ **`supabase/status-hidden.sql`** — run first. It lets a spot have a third status, `hidden`,
+    next to `approved` and `pending`. A hidden spot is a soft delete: the row stays in the
+    database, but the public cannot see it, because the public rule only reads `approved` rows.
+    It changes one database check and nothing else.
+
+38. ✅ **`supabase/suggestions.sql`** — run second. It creates the table `spot_suggestions`, where
+    visitors' suggested corrections wait for you. A column left empty means "no change
+    suggested". Visitors may only add rows (never read, change or delete them), the spot must be
+    approved, and one spot may hold at most 5 pending suggestions, so nobody can flood the table.
+
+39. ✅ **`supabase/admin.sql`** — run third. It makes the `admins` table (who the owner is), the
+    `is_admin()` check, owner-only rules for `spots` and `spot_suggestions`, and the function
+    `apply_suggestion()`, which copies only the fields you ticked into a spot and marks the
+    suggestion done in one step. The bottom of the file explains how to add yourself as owner.
+
+40. ✅ **`src/lib/suggestionView.js`** — small pure helpers, no screen and no network. It lists
+    the five fields a visitor may suggest and has `changedFields(current, form)`, which returns
+    only the fields that really changed (a change to `false` counts). It has its own test file,
+    `suggestionView.test.js`, run by `npm test`.
+
+41. ✅ **`src/components/SuggestChangeSheet.vue`** — the `Sarankan perubahan` panel. It is
+    pre-filled with the spot's values, keeps `Kirim saran` disabled until something changed or
+    `Spot ini sudah tidak ada` is ticked, and shows the thank-you message when `App.vue` says the
+    send worked. It never talks to the database itself; `App.vue` does that.
+
+42. ⏳ **`src/admin/*`** — the code of the review page, kept apart from the public app. `api.js`
+    is the only file that talks to Supabase (login, lists, approve, apply, hide). `LoginForm.vue`
+    is the email and password form. `NewSpotsTab.vue`, `SuggestionsTab.vue` and `AllSpotsTab.vue`
+    are the three tabs, and `AdminApp.vue` with `main.js` puts them together behind the login.
+    Some of these files may still be in progress.
+
+43. ⏳ **`tinjau.html`** — the second entry page of the build, next to `index.html`. It loads only
+    the admin code, so the public page ships none of it. It is not linked from the public app;
+    you open it by typing the address and `/tinjau.html`.
+
+---
+
 **One-line version of the whole tour:** rules → plan → structure → data → look → words → run →
 ship → test → research → build. And remember: **spec first, then docs, then code.**

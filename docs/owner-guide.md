@@ -3,6 +3,9 @@
 *What this doc does: the small set of things only you (the owner) do after the app is live. There
 is no admin UI in the MVP on purpose — you use the Supabase dashboard.*
 
+> **v0.2 note.** Section 8 (the review page `/tinjau.html`) is **v0.2, not in the v0.1 MVP**.
+> Until you finish section 8, keep using the Supabase dashboard as sections 1–7 describe.
+
 ---
 
 ## 1. Approve a new spot (the main recurring job)
@@ -68,3 +71,89 @@ update `SPEC-singgah.md` first, then the code.
 - `docs/deployment.md` — deploy and free-tier notes
 - `docs/manual-test-checklist.md` — run before every deploy
 - `docs/data-model.md` — what each column means
+
+---
+
+## 8. v0.2: the review page (`/tinjau.html`) — not in the v0.1 MVP
+
+After this setup you no longer need the Supabase table editor for reviewing. The dashboard still
+works as a fallback. Do these steps **once**, in order. Take your time; each step is small.
+
+### 8.1 Switch off public sign-up (do this first)
+
+1. Open the Supabase dashboard → your project.
+2. Go to **Authentication** → **Sign In / Providers** (on older dashboards: **Settings**).
+3. Turn **off** "Allow new users to sign up". Save.
+
+Why first: with sign-up on, a stranger could make an account. They still would not be an owner,
+but we keep the door closed anyway.
+
+### 8.2 Run the three SQL files, in this order
+
+1. Dashboard → **SQL Editor** → **New query**.
+2. Open `supabase/status-hidden.sql` in your editor, copy everything, paste, press **Run**.
+3. Repeat with `supabase/suggestions.sql`.
+4. Repeat with `supabase/admin.sql`.
+
+The order matters: `admin.sql` needs the table that `suggestions.sql` makes. Running a file twice
+is safe. If a file shows a red error, stop and tell the developer; do not run the next one.
+
+### 8.3 Create your user and make yourself an owner
+
+1. **Authentication** → **Users** → **Add user** → **Create new user**.
+2. Type your email and a strong password. Tick **Auto Confirm User**. Create.
+3. Back in the **SQL Editor**, run this one line, with your own email inside the quotes:
+
+```sql
+insert into public.admins (user_id)
+  select id from auth.users where email = 'your-email@example.com';
+```
+
+4. Check it worked: run `select * from public.admins;`. You should see exactly 1 row.
+
+### 8.4 Open the page and sign in
+
+1. Go to your site address followed by `/tinjau.html` (locally: `http://localhost:5173/tinjau.html`).
+   The page is not linked from the public app. Bookmark it.
+2. Type your email and `Kata sandi`, press `Masuk`.
+3. If you see `Email atau kata sandi salah.`, retype. If sign-in works but you see no data, your
+   email in step 8.3 did not match; check `select * from public.admins;`.
+4. When you are done, press `Keluar`.
+
+### 8.5 Approve a new spot
+
+1. Open the tab `Spot baru`. Each pending spot shows a small map and its fields.
+2. Check the pin and the values. If a value is unknown, leave it empty. Do not guess.
+3. Fix anything wrong and press `Simpan` (optional).
+4. Press `Setujui`. The spot now appears on the public map.
+5. To refuse a spot, press `Tolak` and confirm. This deletes the row for good.
+
+### 8.6 Apply or dismiss a suggestion
+
+1. Open the tab `Saran perubahan`. Each card shows the current value next to the suggested value.
+2. Tick the box next to every field you want to accept. Leave the others unticked.
+3. Press `Terapkan`. Only the ticked fields are copied into the spot, and the suggestion is
+   marked done. Tick at least one field before you press `Terapkan`.
+4. Press `Abaikan` instead if the suggestion is wrong. The spot is not changed and the suggestion
+   is marked done.
+5. A card with `Ada yang melaporkan spot ini sudah tidak ada` is a closed-spot report. It is
+   **never** applied by itself. Check the place (a map or a phone call) and, if it is really
+   gone, press `Sembunyikan spot` and confirm.
+
+### 8.7 Hide and restore a spot
+
+- **Hide:** `Sembunyikan spot` (in `Saran perubahan` or `Semua spot`). The spot disappears from
+  the public map and list, but nothing is deleted.
+- **Restore:** open `Semua spot`, search the name, press `Pulihkan`. The spot is public again.
+- In `Semua spot` you can also fix any spot directly and press `Simpan`.
+
+### 8.8 Keep the free project awake (unchanged)
+
+Supabase still pauses free projects after **7 days of inactivity**. Keep the weekly reminder or
+scheduled query from section 2. Opening the review page counts as activity, but do not rely on it.
+
+### 8.9 Safety reminders for v0.2
+
+- Only your own login email is stored (in Supabase Auth). Visitors still give no personal data.
+- The page uses the same public (anon) key. Never paste the `service_role` key anywhere.
+- Being signed in is not enough. Only users listed in `admins` can see or change anything.

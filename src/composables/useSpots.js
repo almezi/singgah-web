@@ -3,7 +3,7 @@
 // composable ini; components menerima data lewat props dan mengirim event ke atas.
 
 import { computed, ref } from 'vue';
-import { bumpVerified, insertPendingSpot, loadApprovedSpots } from '../lib/supabase';
+import { bumpVerified, insertPendingSpot, insertSuggestion, loadApprovedSpots } from '../lib/supabase';
 
 // Jenis spot yang sah (kolom `type`, docs/data-model.md)
 const TYPES = ['masjid_besar', 'musala', 'terminal', 'spbu', 'rest_area'];
@@ -83,6 +83,13 @@ async function markVerified(spotId) {
   if (spot) spot.last_verified_at = new Date().toISOString();
 }
 
+// suggestChange(spotId, changes) — kirim saran perubahan lewat insertSuggestion.
+// Error dilempar ulang apa adanya (tidak ditelan) agar UI tidak pernah menampilkan
+// sukses palsu. Tidak mengubah `spots` maupun `filteredSpots`.
+async function suggestChange(spotId, changes) {
+  await insertSuggestion(spotId, changes);
+}
+
 export function useSpots() {
   return {
     spots,
@@ -94,5 +101,6 @@ export function useSpots() {
     load,
     addPending,
     markVerified,
+    suggestChange,
   };
 }

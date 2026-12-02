@@ -16,10 +16,20 @@ import MapPane from './components/MapPane.vue';
 import SpotList from './components/SpotList.vue';
 import SpotDetail from './components/SpotDetail.vue';
 import AddSpotSheet from './components/AddSpotSheet.vue';
+import SuggestChangeSheet from './components/SuggestChangeSheet.vue';
 
 // Satu sumber kebenaran state (kontrak: docs/api-contract.md §6)
-const { spots, pendingMine, query, type, filteredSpots, load, addPending, markVerified } =
-  useSpots();
+const {
+  spots,
+  pendingMine,
+  query,
+  type,
+  filteredSpots,
+  load,
+  addPending,
+  markVerified,
+  suggestChange,
+} = useSpots();
 const { position: userPos } = useGeolocation();
 
 // Detail: spot yang sedang dibuka (dari kartu maupun penanda)
@@ -232,6 +242,45 @@ function onVerify(spotId) {
     });
 }
 
+// v0.2 "Sarankan perubahan" (OQ-18): tombol di detail → sheet berisi nilai spot saat ini.
+// Sama seperti alur tambah: 'success' hanya setelah database benar-benar berkata ya.
+// Saran TIDAK mengubah spot publik — pemilik meninjaunya di /tinjau.html.
+const suggestActive = ref(false);
+const suggestSpotId = ref(null);
+const suggestState = ref('idle'); // 'idle' | 'pending' | 'success' | 'error'
+const suggestSpot = computed(() => spots.value.find((s) => s.id === suggestSpotId.value) || null);
+
+function openSuggest(spotId) {
+  suggestSpotId.value = spotId;
+  suggestState.value = 'idle'; // sheet tidak mereset ini sendiri
+  suggestActive.value = true;
+}
+
+function closeSuggest() {
+  suggestActive.value = false;
+  suggestState.value = 'idle';
+}
+
+function onSuggestSubmit(changes) {
+  if (!suggestSpotId.value) return;
+  suggestState.value = 'pending';
+  suggestChange(suggestSpotId.value, changes)
+    .then(() => {
+      suggestState.value = 'success';
+    })
+    .catch((err) => {
+      suggestState.value = 'error';
+      console.error('Gagal mengirim saran:', err);
+      // 23514 = constraint, 42501 = ditolak RLS (mis. sudah 5 saran menunggu untuk spot ini)
+      const badData = err && (err.code === '23514' || err.code === '42501');
+      showToast(
+        badData
+          ? 'Saran tidak bisa dikirim sekarang. Coba lagi nanti.'
+          : 'Gagal mengirim saran. Periksa koneksi lalu coba lagi.',
+      );
+    });
+}
+
 onMounted(() => {
   mqDesktop.addEventListener('change', onMqChange);
   load()
@@ -286,6 +335,7 @@ onBeforeUnmount(() => {
         :spot="selectedSpot"
         @close="closeDetail"
         @verify="onVerify"
+        @suggest="openSuggest"
       />
       <SpotList
         v-else
@@ -329,6 +379,14 @@ onBeforeUnmount(() => {
       :submit-state="submitState"
       @cancel="resetAddFlow"
       @submit="onSubmit"
+    />
+
+    <SuggestChangeSheet
+      :active="suggestActive"
+      :spot="suggestSpot"
+      :submit-state="suggestState"
+      @cancel="closeSuggest"
+      @submit="onSuggestSubmit"
     />
   </div>
 </template>
