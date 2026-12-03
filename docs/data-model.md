@@ -3,6 +3,11 @@
 *What this doc does: explains every column, every allowed value, and who is allowed to read or
 write each row. Source of truth: `SPEC-singgah.md` → Data Model. Companion: `docs/api-contract.md`.*
 
+> **v0.2 note.** Section 7 (new table `spot_suggestions`, `hidden` status, `admins`, `is_admin()`,
+> `apply_suggestion()`) is **v0.2 — not in the v0.1 MVP**. Names match `docs/api-contract.md` §8.5.
+> Sections 1–6 describe v0.1; the only v0.1 text that v0.2 changes is the `status` check, noted
+> below.
+
 **Status: planned.** Ask the owner before any schema change. If a decision changes, update
 `SPEC-singgah.md` FIRST, then this doc.
 
@@ -45,7 +50,7 @@ create table spots (
 | `bike_parking` | boolean | yes | `false` | `Parkir sepeda` row |
 | `women_friendly` | boolean | yes | `null` | `Ramah perempuan` row (3-state) |
 | `notes` | text | yes | `null` | amber etiquette box |
-| `status` | text | no | `pending` | pending spots appear only in `Tinjauan saya` |
+| `status` | text | no | `pending` | pending spots appear only in `Tinjauan saya`. v0.2 adds `hidden` (never shown to the public) |
 | `source` | text | no | `user` | internal, not shown |
 | `last_verified_at` | timestamptz | yes | `null` | `Diverifikasi …` / `Belum diverifikasi` |
 | `created_at` | timestamptz | yes | `now()` | internal |
@@ -142,4 +147,73 @@ Attribution `© OpenStreetMap contributors` is mandatory (ODbL). Data is ODbL li
 
 - `docs/api-contract.md` — the JS-side field contract
 - `docs/research-osm-seeding.md` — the full Overpass research
-- `docs/owner-guide.md` — approving pending rows in the dashboard
+- `docs/owner-guide.md` — approving pending rows in the dashboard (v0.1) or on `/tinjau.html` (v0.2)
+
+---
+
+## 7. v0.2 additions (not in the v0.1 MVP)
+
+*Design: `docs/proposal-sarankan-perubahan.md`. SQL: `supabase/status-hidden.sql`,
+`supabase/suggestions.sql`, `supabase/admin.sql`. Run them in that order.*
+
+### 7.1 `spots.status` gets a third value: `hidden`
+
+The check becomes `status in ('approved','pending','hidden')`. `hidden` is a soft delete: the row
+stays in the database, but the public cannot see it. The anon `SELECT` policy still reads only
+`approved`, so **no policy changed**. The owner can bring a hidden spot back by setting it to
+`approved` again (`Pulihkan` on the review page).
+
+| `status` | Public sees it? | Who sets it |
+|---|---|---|
+| `pending` | no (only the visitor's own `Tinjauan saya`) | the add-spot form |
+| `approved` | yes | owner (`Setujui`, `Pulihkan`) |
+| `hidden` | no | owner (`Sembunyikan spot`) |
+
+### 7.2 New table `spot_suggestions`
+
+One row = one visitor's suggested correction for one spot.
+
+| Column | Type | Null? | Default | Meaning |
+|---|---|---|---|---|
+| `id` | uuid | no | generated | primary key |
+| `spot_id` | uuid | no | — | the spot, `references spots(id) on delete cascade` |
+| `water` | text | yes | `null` | suggested water value (same 4 values as `spots.water`) |
+| `hours` | text | yes | `null` | suggested hours, max 60 characters |
+| `bike_parking` | boolean | yes | `null` | suggested bike parking |
+| `women_friendly` | boolean | yes | `null` | suggested women-friendly |
+| `notes` | text | yes | `null` | suggested note, max 300 characters |
+| `gone` | boolean | no | `false` | visitor says `Spot ini sudah tidak ada` |
+| `comment` | text | yes | `null` | `Keterangan`, max 300 characters |
+| `status` | text | no | `pending` | `pending` or `done` |
+| `reviewed_at` | timestamptz | yes | `null` | set when the owner applies or dismisses it |
+| `created_at` | timestamptz | no | `now()` | internal |
+
+**`null` means "no change suggested for this field".** So a visitor cannot suggest going back to
+`Belum ada info`. A value of `false` is a real suggestion (for example bike parking `true` →
+`false`). A row must change something: `gone` is true, or at least one of the five fields is not
+`null`. Visitors can never suggest `name`, `type`, `lat` or `lng`.
+
+### 7.3 Owner tables and functions
+
+| Name | What it is |
+|---|---|
+| `public.admins` | table with one column `user_id uuid primary key references auth.users(id)`. One row per owner. RLS is on and it has no policies, so nobody can read it directly |
+| `public.is_admin()` | returns `true` only when the signed-in user is listed in `admins`. For anon it returns `false` |
+| `public.apply_suggestion(suggestion_id uuid, fields text[])` | owner only. Copies only the listed `fields` (a subset of `water`, `hours`, `bike_parking`, `women_friendly`, `notes`) from the suggestion into the spot and marks the suggestion `done` with `reviewed_at`, in one transaction. It never touches `gone` and never changes `spots.status` |
+
+### 7.4 RLS summary (v0.2)
+
+| Who | Table | Action | Rule |
+|---|---|---|---|
+| anon | `spots` | `SELECT` / `INSERT` | **unchanged** from section 3 |
+| anon | `spots` | `UPDATE` / `DELETE` | still **forbidden** |
+| anon | `spot_suggestions` | `INSERT` | allowed only if `status = 'pending'`, `reviewed_at` is null, the spot is `approved`, and that spot has fewer than 5 pending suggestions (so the 6th is refused) |
+| anon | `spot_suggestions` | `SELECT` / `UPDATE` / `DELETE` | **forbidden**. Suggestions are never public |
+| signed-in owner (`is_admin()`) | `spots` | `SELECT` / `UPDATE` / `DELETE` | allowed, including `pending` and `hidden` rows |
+| signed-in owner (`is_admin()`) | `spot_suggestions` | `SELECT` / `UPDATE` / `DELETE` | allowed |
+| signed-in, not in `admins` | any | — | gets no extra rights. Being signed in is not enough |
+| anon | `EXECUTE is_admin()` | | allowed, returns `false` |
+| signed-in | `EXECUTE apply_suggestion(...)` | | allowed to call, but the function refuses anyone who is not an admin |
+
+The browser still uses only the anon key. The owner's login session plus `is_admin()` in RLS is
+what gives extra rights. The `service_role` key is never in the frontend.

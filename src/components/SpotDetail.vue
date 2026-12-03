@@ -11,7 +11,7 @@ import { SPOT_TYPES, TYPE_GLYPHS, WATER_LABELS, isUnknown, verifyText } from '..
 const props = defineProps({
   spot: { type: Object, default: null },
 });
-const emit = defineEmits(['close', 'verify']);
+const emit = defineEmits(['close', 'verify', 'suggest']);
 
 // B8: real build persists verification via the rate-limited write path — the bump_verified
 // Postgres function (security definer, 1 bump per spot per hour, decided at G3, 2026-11-09).
@@ -139,6 +139,9 @@ const routeUrl = computed(
         >
           <i class="bi bi-signpost-split" aria-hidden="true"></i> Rute
         </a>
+        <button type="button" class="btn btn-outline-secondary suggest-btn" @click="emit('suggest', spot.id)">
+          <i class="bi bi-pencil-square" aria-hidden="true"></i> Sarankan perubahan
+        </button>
       </div>
     </article>
   </div>
@@ -394,6 +397,11 @@ const routeUrl = computed(
   gap: 5px;
   border-radius: 13px;
   font-size: 0.84rem;
+}
+
+/* Tombol 'Sarankan perubahan' memenuhi satu baris penuh di bawah 'Masih ada ✓' */
+.detail-actions .suggest-btn {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 359.98px) {

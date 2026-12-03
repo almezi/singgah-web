@@ -11,6 +11,9 @@ Run date: ____________   Device / browser: ______________________   Network: ___
 Build / commit: ____________________________   Tester: ______________________
 ```
 
+> **v0.2 note.** Section E (checks 27–43) is **v0.2, not in the v0.1 MVP**. Run it only after
+> the three SQL files are in Supabase and `/tinjau.html` exists. Sections A–D stay the v0.1 gate.
+
 **Before you start:** run `npm run dev` from the project root and open the URL it prints
 (default `http://localhost:5173`). When you finish, stop the server: **Ctrl+C in the same
 terminal** (nothing is lost — files and database are untouched). Full walkthrough:
@@ -122,6 +125,88 @@ terminal** (nothing is lost — files and database are untouched). Full walkthro
 ```
 Sign-off: ______________________   Date: ____________
 ```
+
+## E. v0.2 checks — suggestions and the review page (not in the v0.1 MVP)
+
+Setup: run `supabase/status-hidden.sql`, `suggestions.sql`, `admin.sql` in that order, and make
+yourself an owner (`docs/owner-guide.md` §8). Use one approved test spot.
+
+- [ ] **27. Submit a suggestion.** Open a spot → `Sarankan perubahan`. The form is pre-filled
+      with the spot's values. Change `Jam buka`, add a `Keterangan`, press `Kirim saran`.
+      *Expected:* `Terima kasih! Saranmu akan ditinjau dulu.` The public spot is unchanged. In
+      `spot_suggestions` there is one row with `status = pending`, only `hours` filled, other
+      suggestion columns `null`.
+
+- [ ] **28. Button disabled when nothing changed.** Open the sheet, change nothing.
+      *Expected:* `Kirim saran` is disabled. Change a field: it turns on. Change it back: it is
+      disabled again. Setting `Parkir sepeda` from on to off counts as a change.
+
+- [ ] **29. Closed-spot suggestion.** Tick `Spot ini sudah tidak ada` only, send.
+      *Expected:* the button is enabled with just that box ticked. The row has `gone = true`.
+      The spot is still visible on the public map.
+
+- [ ] **30. The 6th pending suggestion for one spot is refused.** Send 5 suggestions for one
+      spot (change a field each time). Send a 6th.
+      *Expected:* the first 5 succeed. The 6th shows an error and creates no row. Count in the
+      table is exactly 5 pending for that spot. Other spots still accept suggestions.
+
+- [ ] **31. A suggestion is never visible publicly.** After check 27, reload the public app and
+      open the spot.
+      *Expected:* the suggested value appears nowhere (map, list, detail). The page has no list
+      of suggestions.
+
+- [ ] **32. Hidden spot is not on the map or in the list.** On `/tinjau.html` hide a test spot
+      (`Sembunyikan spot`). Reload the public app.
+      *Expected:* no marker, not in the list, not in search. In Supabase the row has
+      `status = hidden`, not deleted.
+
+- [ ] **33. Anon cannot read `spot_suggestions`.** Signed out, run a `SELECT` on
+      `/rest/v1/spot_suggestions` with the anon key (curl or the browser).
+      *Expected:* an empty list `[]` or a permission error. Never any rows.
+
+- [ ] **34. Anon cannot update spots.** Signed out, send a `PATCH` to
+      `/rest/v1/spots?id=eq.<id>` with the anon key.
+      *Expected:* no row changes (empty result or permission error). Check the row in Supabase:
+      unchanged.
+
+- [ ] **35. Review page login, wrong password.** Open `/tinjau.html`, enter your email and a
+      wrong password.
+      *Expected:* `Email atau kata sandi salah.` and no data is shown.
+
+- [ ] **36. Review page login, right password.** Enter the correct password.
+      *Expected:* the three tabs `Spot baru`, `Saran perubahan`, `Semua spot` and the button
+      `Keluar` appear. `Keluar` returns to the login form.
+
+- [ ] **37. A signed-in non-admin sees nothing.** Create a second test user in Supabase
+      (Authentication → Users) but do **not** add it to `admins`. Sign in with it.
+      *Expected:* no pending spots, no suggestions, no hidden spots are shown. Delete the test
+      user afterwards.
+
+- [ ] **38. Approve a new spot on the review page.** Add a spot in the public app, then in
+      `Spot baru` press `Setujui`.
+      *Expected:* the spot leaves the `Spot baru` list and appears on the public map after
+      reload.
+
+- [ ] **39. `Terapkan` updates only the ticked fields.** Make one suggestion that changes both
+      `Jam buka` and `Catatan`. In `Saran perubahan` tick only `Jam buka`, press `Terapkan`.
+      *Expected:* in Supabase the spot has the new `hours`, the old `notes`. The suggestion has
+      `status = done` and `reviewed_at` is set. Name, type and location are unchanged.
+
+- [ ] **40. `Abaikan` changes nothing.** Dismiss another suggestion.
+      *Expected:* the spot is unchanged, the suggestion is `done` with `reviewed_at` set.
+
+- [ ] **41. Restore a hidden spot.** In `Semua spot` search the spot from check 32, press
+      `Pulihkan`.
+      *Expected:* `status = approved` and the spot is on the public map again after reload.
+
+- [ ] **42. The public bundle has no admin code.** Run `npm run build`, then
+      `grep -rl "apply_suggestion\|Sembunyikan spot\|Masuk pemilik" dist/assets`.
+      *Expected:* any match is only in the admin bundle (the file loaded by `tinjau.html`). The
+      public entry file `dist/index.html` loads no admin file.
+
+- [ ] **43. Search for `service_role`.** Run `grep -rn service_role src index.html tinjau.html dist`.
+      *Expected:* no output. (Also run it over `docs/` and `supabase/` if you want, but mentions
+      there are only warnings in comments and text.)
 
 ---
 

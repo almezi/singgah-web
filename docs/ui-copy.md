@@ -4,6 +4,9 @@
 only**. Sources: `SPEC-singgah.md`, `PROTOTYPE-PROMPT-singgah.md`, `MOCKUP-PROMPT-singgah.md`,
 and the approved `design/singgah-mockup-board.html` (12 frames).*
 
+> **v0.2 note.** Section 7 (suggest-a-change sheet and the owner review page `/tinjau.html`) is
+> **v0.2, not in the v0.1 MVP**.
+
 **Rule:** zero English words visible in the UI. The only allowed exception is the mandatory OSM
 attribution line `© OpenStreetMap contributors`. Code comments stay in simple English.
 
@@ -114,6 +117,10 @@ board is internal chrome, not app UI) · `Review` · `Rating` · `Foto` · `Uplo
 `Password` · `Akun` · `Profil` · `N/A` · `Unknown` · `Tidak diketahui` · `Submit` · `Search` ·
 `Map` · `Close` · `Cancel` · `Loading...` · any English error message.
 
+**v0.2 exception:** the owner review page (`/tinjau.html`, never linked from the public app) is
+allowed to say `Email` (the login field label). The public app still must not. The owner page
+uses `Kata sandi`, never `Password`.
+
 Also never: a guessed value where data is missing, or any wording that scolds the user about
 pending review. The pending state is gentle: `Spot baru diperiksa dulu sebelum tampil di peta.`
 
@@ -125,7 +132,52 @@ pending review. The pending state is gentle: `Spot baru diperiksa dulu sebelum t
 4. Confirm the `© OpenStreetMap contributors` attribution is present.
 5. Record the result in `docs/manual-test-checklist.md`.
 
-## 7. Related docs
+## 7. v0.2 strings (not in the v0.1 MVP)
+
+### 7.1 Public app: suggest a change
+| Element | Text |
+|---|---|
+| Button on the detail card (below `Masih ada ✓`) | `Sarankan perubahan` |
+| Sheet title | `Sarankan perubahan` |
+| Field labels | `Air` · `Jam buka` · `Parkir sepeda` · `Ramah perempuan` (`Ya` / `Tidak`) · `Catatan` |
+| Closed checkbox | `Spot ini sudah tidak ada` |
+| Optional explanation (max 300 characters) | `Keterangan` |
+| Submit | `Kirim saran` |
+| Submit while sending | `Mengirim…` |
+| Note under submit | `Saran diperiksa dulu sebelum mengubah spot.` |
+| Success | `Terima kasih! Saranmu akan ditinjau dulu.` |
+
+`Kirim saran` stays disabled until a field differs from the current value or `Spot ini sudah
+tidak ada` is ticked.
+
+### 7.2 Owner review page (`/tinjau.html`)
+| Element | Text |
+|---|---|
+| Login heading | `Masuk pemilik` |
+| Login labels | `Email` · `Kata sandi` |
+| Login button | `Masuk` (while working: `Memproses…`) |
+| Wrong email or password | `Email atau kata sandi salah.` |
+| Network or other login failure | `Tidak bisa masuk sekarang. Periksa koneksi lalu coba lagi.` |
+| Signed in but not an owner | no spot or suggestion data is shown (the page gates on `isAdmin()`) |
+| Sign out | `Keluar` |
+| Tab names | `Spot baru` · `Saran perubahan` · `Semua spot` |
+| Retry | `Coba lagi` |
+
+| Tab / context | Buttons and labels |
+|---|---|
+| `Spot baru` | `Setujui` · `Tolak` · `Simpan` · confirm text `Tolak dan hapus spot ini? Tindakan ini tidak bisa dibatalkan.` |
+| `Saran perubahan` | `Terapkan` · `Abaikan` · `Sembunyikan spot` |
+| `Semua spot` | search box · `Simpan` · `Sembunyikan spot` · `Pulihkan` |
+| Closed-spot warning (suggestion with `gone`) | `Ada yang melaporkan spot ini sudah tidak ada` |
+| Edit form labels | `Nama` · `Jenis` · `Air` · `Lintang (lat)` · `Bujur (lng)` · `Jam buka` · `Catatan` |
+
+Error messages on the review page: `Nama wajib diisi.` · `Pilih jenis spot.` ·
+`Lintang (lat) harus angka antara -90 dan 90.` · `Bujur (lng) harus angka antara -180 dan 180.` ·
+`Gagal menyimpan: …` · `Gagal menyetujui: …` · `Gagal menolak: …` ·
+`Terjadi kesalahan. Coba lagi.` The `Saran perubahan` and `Semua spot` tabs may add more
+messages; any new string is added here first (every UI string is listed once).
+
+## 8. Related docs
 
 - `docs/design-system.md` — where the strings sit visually
 - `docs/data-model.md` — the values behind the labels

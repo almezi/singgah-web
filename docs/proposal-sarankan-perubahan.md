@@ -2,8 +2,8 @@
 
 *What this doc does: proposes (1) a way for visitors to correct a spot's information without
 being able to edit it directly, and (2) an owner review page to approve new spots and
-suggestions without using the Supabase dashboard. Status: **PROPOSED 2026-11-24, awaiting owner approval (OQ-18).** No
-code, schema or SPEC change is made until the owner approves this in a later turn.*
+suggestions without using the Supabase dashboard. Status: **APPROVED 2026-11-28 for v0.2 (OQ-18).** SPEC updated. No code or schema change until
+v0.1 is deployed and the dogfood trip is done.*
 
 ## 1. Problem
 
@@ -146,7 +146,8 @@ A separate page **`/tinjau.html`**, not linked from the public app.
 | Q1 fields | Recommendation accepted: water, hours, bike parking, women-friendly, notes, "sudah tidak ada". Not name, type or location |
 | Q2 timing | v0.2, after the first deploy |
 | Q3 copy | Approved as written |
-| Q4 login | **Open**: owner asked for pros and cons |
+| Q4 login | **Email + password**, public sign-up off (decided 2026-11-28) |
+| Review fixes (2026-11-28) | Approved: add `hidden` to the `spots.status` check; max 5 pending suggestions per spot in the anon insert policy; add `reviewed_at`; closed-spot suggestions are confirmed by hand, never auto-applied; `changedFields` test must cover suggesting `false` |
 | Q5 closed spots | **Soft delete.** Implemented as a third `spots.status` value, `hidden`. The existing anon policy only reads `approved`, so hidden spots vanish from the map with no RLS change, and the owner can restore them from the review page |
 | Q6 edit any spot | Yes: the `Semua spot` tab edits any approved or hidden spot |
 

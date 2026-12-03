@@ -5,12 +5,18 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config';
+import { SUGGEST_FIELDS } from './suggestionView';
 
 // createClient dibungkus try/catch: selama owner belum menempel URL asli di config.js,
 // aplikasi tetap jalan (UI tampil normal) — panggilan database baru melempar pesan jelas.
 export const supabase = (() => {
   try {
-    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Klien publik TANPA sesi login: tidak menyimpan, memulihkan, atau membaca sesi apa pun.
+    // Jadi pemilik yang sedang login di tinjau.html tidak membuat halaman publik berjalan
+    // sebagai role `authenticated` (semua aturan tulis publik hanya untuk `anon`).
+    return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
   } catch (err) {
     // Jangan diam-diam: di dev tampilkan sebabnya agar salah isi config.js mudah ketemu.
     if (import.meta.env.DEV) console.error('[supabase] createClient gagal — cek src/lib/config.js:', err);
@@ -80,6 +86,28 @@ export async function insertPendingSpot(payload) {
   const { error } = await supabase.from('spots').insert(row);
   if (error) throw error;
   return { ...row, id };
+}
+
+// insertSuggestion(spotId, changes) — "Sarankan perubahan": satu baris ke spot_suggestions.
+// `changes` boleh berisi lima SUGGEST_FIELDS, `gone` (boolean), `comment` (teks, maks 300).
+// Ditolak SEBELUM panggilan jaringan bila tidak ada field dan `gone` bukan true.
+// PENTING — TANPA .select(): sama seperti insertPendingSpot, anon tidak punya SELECT policy
+// di tabel ini, jadi meminta balikan baris akan membuat seluruh insert ditolak (42501).
+const SUGGESTION_KEYS = [...SUGGEST_FIELDS, 'gone', 'comment'];
+
+export async function insertSuggestion(spotId, changes) {
+  const input = changes || {};
+  const hasField = SUGGEST_FIELDS.some((key) => input[key] !== undefined);
+  if (!hasField && input.gone !== true) {
+    throw new Error('Tidak ada perubahan untuk dikirim.');
+  }
+  assertClient();
+  const row = { spot_id: spotId };
+  for (const key of SUGGESTION_KEYS) {
+    if (input[key] !== undefined) row[key] = input[key]; // hanya kunci yang diizinkan
+  }
+  const { error } = await supabase.from('spot_suggestions').insert(row);
+  if (error) throw error;
 }
 
 // bumpVerified(spotId) — "Masih ada ✓": lewat fungsi Postgres bump_verified

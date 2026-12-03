@@ -386,3 +386,185 @@ A public URL loads on a phone over mobile data · 100+ approved spots including 
 owner approves in the Supabase dashboard and it appears · `Masih ada ✓` updates
 `last_verified_at` · UI is 100% Indonesian · manual checklist passes on a real phone ·
 **the owner completes one real-trip dogfood session**.
+
+---
+
+# v0.2 — "Sarankan perubahan" + owner review page (OQ-18, approved 2026-11-28)
+
+**✅ CODE WRITTEN 2026-11-28 (owner asked to start now; the v0.1 gate was waived).** V0, S, H, L, U,
+R1–R5, W and VI1–VI3 are done in the working tree on branch `build/sarankan-perubahan` (not
+committed). `npm test` passes (19 tests) and `npm run build` succeeds with two pages; admin code
+is only in the `tinjau` chunk; no `service_role` in the frontend. **Not yet done: VG2 backup, VP1–VP5
+(owner steps), and a real browser/phone check.** The SQL has never been run against a database.
+
+**Do not start before v0.1 is deployed and the dogfood trip (P5) is done.** Design:
+`docs/proposal-sarankan-perubahan.md`. Plan summary: SPEC → "v0.2 plan".
+Same rules as above: one file, one owner; one step = one agent turn; UI text Indonesian; unknown
+data is `Belum ada info`; anon key only; no new dependency; the contract is frozen after V0.
+
+## Dependency shape
+
+```
+VG  owner gates (manual)
+ |
+V0  contract freeze (1 agent, serial, docs/api-contract.md only)
+ |
+ +-- batch 1 (all parallel, no shared files):
+ |     S  suggestions SQL      H  admin SQL       L  lib + helper
+ |     U  suggest UI            R  review page     W  docs
+ |
+ +-- batch 2 (serial): VI integration (src/App.vue + vite.config.js + admin shell wiring)
+ |
+VP  owner: run SQL, create admin user, deploy, verify
+```
+
+## VG — Gates (owner only)
+
+| ID | Step | Done when |
+|---|---|---|
+| VG1 | v0.1 deployed and one real trip done (P5) | v0.2 may start |
+| VG2 | Back up the Supabase project (export `spots`) before any schema change | Backup file saved |
+
+## V0 — Contract freeze (1 agent, serial)
+
+Owns **only** `docs/api-contract.md`.
+
+| ID | Step | Done when |
+|---|---|---|
+| V0.1 | Add signatures: `insertSuggestion(spotId, changes)`, `changedFields(current, form)`, `useSpots.suggestChange(spotId, changes)`, component `SuggestChangeSheet` props/emits, `SpotDetail` emit `suggest(spotId)` | Lanes L and U can build against names alone |
+| V0.2 | Add admin signatures (module `src/admin/api.js`): `signIn`, `signOut`, `getSession`, `listPendingSpots`, `approveSpot`, `rejectSpot`, `listPendingSuggestions`, `applySuggestion(id, fields)`, `dismissSuggestion(id)`, `hideSpot`, `restoreSpot`, `searchSpots`, `updateSpot`; admin component props/emits | Lane R tabs build against names alone |
+| V0.3 | Add SQL names: table `spot_suggestions`, functions `is_admin()`, `apply_suggestion(uuid, text[])`, table `admins` | Lanes S and H use the same names |
+
+## S — Suggestions SQL (agent 1, batch 1)
+
+Owns **only** `supabase/suggestions.sql` and `supabase/status-hidden.sql`.
+
+| ID | Step | File | Needs | Done when |
+|---|---|---|---|---|
+| S1 | `alter` the `spots.status` check to `('approved','pending','hidden')`; no policy change | `status-hidden.sql` | V0.3 | Runs on a copy; anon still sees approved only |
+| S2 | Table `spot_suggestions` per the proposal, plus `reviewed_at timestamptz` | `suggestions.sql` | V0.3 | Table constraints reject an empty suggestion |
+| S3 | RLS on; anon `insert` only, forced `status='pending'`, only for an `approved` spot | `suggestions.sql` | S2 | Anon insert on a pending or hidden spot fails |
+| S4 | Cap: refuse insert when the spot already has 5 pending suggestions | `suggestions.sql` | S3 | 6th insert fails |
+| S5 | No anon select/update/delete; confirm with a `grep` | `suggestions.sql` | S3 | None found |
+
+## H — Admin SQL (agent 2, batch 1)
+
+Owns **only** `supabase/admin.sql`.
+
+| ID | Step | Needs | Done when |
+|---|---|---|---|
+| H1 | Table `admins(user_id uuid primary key)` + `is_admin()` function | V0.3 | Returns false for anon and for any non-listed user |
+| H2 | Owner-only policies on `spots`: select all statuses, update, delete, using `is_admin()` | H1 | Signed-in non-admin gets nothing extra |
+| H3 | Owner-only select/update/delete on `spot_suggestions` | H1 | Same check |
+| H4 | `apply_suggestion(suggestion_id uuid, fields text[])`: checks `is_admin()`, copies only the ticked fields, sets `reviewed_at`/`status='done'`, one transaction | H1 | Failure leaves both rows unchanged |
+| H5 | Comment block: how the owner adds themself to `admins`, and that sign-up must be switched off | H1 | Comment present |
+
+## L — Lib + helper (agent 3, batch 1)
+
+Owns **only** `src/lib/supabase.js`, `src/lib/suggestionView.js`, `src/lib/suggestionView.test.js`,
+`src/composables/useSpots.js` (additions only; shape otherwise frozen).
+
+| ID | Step | Needs | Done when |
+|---|---|---|---|
+| L1 | `changedFields(current, form)` pure helper: returns only fields that differ | V0.1 | Returns `{}` when nothing changed |
+| L2 | Vitest cases for `changedFields`, including suggesting `false` for a known `true` and a `null` current value | L1 | `npm test` passes |
+| L3 | `insertSuggestion(spotId, changes)` in `supabase.js`: insert, no `.select()`, same pattern as `insertPendingSpot` | V0.1 | Rejects an empty `changes` before calling the network |
+| L4 | `suggestChange(spotId, changes)` in `useSpots.js` with honest error state | L3 | Failure never shows success |
+
+## U — Suggest UI (agent 4, batch 1)
+
+Owns **only** `src/components/SuggestChangeSheet.vue` and `src/components/SpotDetail.vue`.
+
+| ID | Step | File | Needs | Done when |
+|---|---|---|---|---|
+| U1 | Offcanvas sheet pre-filled from the `spot` prop; fields Air / Jam buka / Parkir sepeda / Ramah perempuan / Catatan, each labelled | `SuggestChangeSheet.vue` | V0.1 | Matches the add-spot sheet pattern |
+| U2 | Checkbox `Spot ini sudah tidak ada` + `Keterangan` (max 300) | `SuggestChangeSheet.vue` | U1 | Counter shows remaining characters |
+| U3 | `Kirim saran` disabled until something differs (uses `changedFields`) or the box is ticked | `SuggestChangeSheet.vue` | U1, V0.1 | Disabled state is honest |
+| U4 | Success view `Terima kasih! Saranmu akan ditinjau dulu.`; emits `submit(changes)` only, App owns the toast | `SuggestChangeSheet.vue` | U3 | Public spot is unchanged |
+| U5 | `Sarankan perubahan` button below `Masih ada ✓`, emits `suggest(spotId)` | `SpotDetail.vue` | V0.1 | Button is secondary style |
+
+## R — Owner review page (batch 1, up to 5 agents)
+
+Each step owns its own file. Page lives at `/tinjau.html`, not linked from the public app.
+
+| ID | Step | File | Needs | Done when |
+|---|---|---|---|---|
+| R1 | Admin API module (supabase-js Auth + queries named in V0.2) | `src/admin/api.js` | V0.2 | Every name from V0.2 exists |
+| R2 | Login form (email + password), error text Indonesian, no sign-up link | `src/admin/LoginForm.vue` | V0.2 | Wrong password shows an error |
+| R3 | Tab `Spot baru`: pending list, mini map, editable fields, `Setujui` / `Tolak` (confirm before delete) | `src/admin/NewSpotsTab.vue` | V0.2 | Approve moves the spot to the public map |
+| R4 | Tab `Saran perubahan`: current vs suggested per field, checkbox per field, `Terapkan` / `Abaikan`; closed-spot suggestion offers `Sembunyikan spot` with a confirm | `src/admin/SuggestionsTab.vue` | V0.2 | Never auto-hides |
+| R5 | Tab `Semua spot`: search, edit any `approved` or `hidden` spot, `Pulihkan` for hidden | `src/admin/AllSpotsTab.vue` | V0.2 | Restore returns it to the map |
+
+## W — Docs (agent 6, batch 1)
+
+Owns **only** these doc files; no code.
+
+| ID | Step | File | Done when |
+|---|---|---|---|
+| W1 | Add `spot_suggestions`, `hidden` status, `admins` | `docs/data-model.md` | Matches the SQL names |
+| W2 | Add the suggest and review-page strings | `docs/ui-copy.md` | Every UI string is listed once |
+| W3 | How to review and apply suggestions, hide and restore a spot, add yourself to `admins` | `docs/owner-guide.md` | A beginner can follow it |
+| W4 | New checks: add suggestion, cap, hidden spot not public, anon cannot read suggestions, review-page login | `docs/manual-test-checklist.md` | Each check has an expected result |
+| W5 | New files in reading order | `docs/guided-tour.md` | One paragraph per new file |
+
+## VI — Integration (1 agent, serial, after batch 1)
+
+Owns **only** `src/App.vue`, `vite.config.js`, `tinjau.html`, `src/admin/main.js`, `src/admin/AdminApp.vue`.
+
+| ID | Step | Needs | Done when |
+|---|---|---|---|
+| VI1 | Mount `SuggestChangeSheet` in `App.vue`; handle `suggest(spotId)`; own the toast and submit state | U4, U5, L4 | Success only after the insert resolves |
+| VI2 | Vite multi-page build: `index.html` + `tinjau.html`; admin code absent from the public bundle | R1 | `npm run build` succeeds; public bundle has no `src/admin` code |
+| VI3 | `AdminApp.vue`: login gate, three tabs, sign out | R2–R5 | Signed-out user sees only the login form |
+| VI4 | `grep` for `service_role`; run `npm test` and `npm run build` | VI1–VI3 | Clean |
+
+## VP — Owner steps after integration
+
+| ID | Step | Needs | Done when |
+|---|---|---|---|
+| VP1 | Switch off public sign-up in Supabase Auth settings | VG2 | Setting saved |
+| VP2 | Run `status-hidden.sql`, `suggestions.sql`, `admin.sql` in that order | S1–S5, H1–H5 | No SQL errors |
+| VP3 | Create your user, add its id to `admins` | VP2 | `is_admin()` is true for you only |
+| VP4 | Run the new manual-checklist items on a real phone | VI4, W4 | All pass |
+| VP5 | Deploy with `npx vercel --prod` | VP4 | `/tinjau.html` loads; public app unchanged |
+
+## v0.2 batch schedule
+
+| Wave | Agents (all parallel) | Starts after | Files touched |
+|---|---|---|---|
+| V0 | 1 agent | VG1 | `docs/api-contract.md` |
+| 1 | S, H, L, U, R1–R5 (up to 5 agents), W | V0 | `supabase/*.sql`, `src/lib/*` + `useSpots.js`, `SuggestChangeSheet.vue` + `SpotDetail.vue`, `src/admin/*`, listed docs |
+| 2 | VI integration | wave 1 | `src/App.vue`, `vite.config.js`, `tinjau.html`, `src/admin/main.js`, `AdminApp.vue` |
+| 3 | owner VP1–VP5 | wave 2 | Supabase dashboard, hosting |
+
+Note: `SuggestChangeSheet.vue` (lane U) imports `changedFields` from lane L. Lane U must import it
+by the name frozen in V0.1 and must not edit `suggestionView.js`.
+
+## Copy-paste agent prompts (v0.2)
+
+**V0 · Contract freeze**
+```
+Read docs/SPEC-singgah.md ("v0.2 plan"), docs/proposal-sarankan-perubahan.md, AGENTS.md and
+tasks/todo.md (v0.2 section). Implement ONLY V0.1–V0.3. You own only docs/api-contract.md. Add the
+signatures, props/emits and SQL names listed in the steps. Do not write code or SQL. Report each
+step's done-when.
+```
+
+**Wave 1 · lane prompt (swap the lane letter and file list)**
+```
+Read docs/SPEC-singgah.md ("v0.2 plan"), docs/proposal-sarankan-perubahan.md, AGENTS.md,
+docs/api-contract.md (FROZEN, never edit) and tasks/todo.md (v0.2 section). Implement ONLY steps
+<LANE STEP IDS> and write ONLY these files: <FILE LIST FROM THE LANE TABLE>. Do not edit any
+other file, add dependencies, or touch src/App.vue. Anon key only; never service_role. All UI
+text Indonesian; unknown data shows "Belum ada info". Every file starts with a one-line "what this
+does" comment. Report each step's done-when and anything that needs a contract change instead of
+editing it.
+```
+
+**Wave 2 · integrator**
+```
+Read AGENTS.md, docs/api-contract.md and tasks/todo.md (v0.2 section). Implement ONLY VI1–VI4.
+You are the only agent allowed to edit src/App.vue, vite.config.js, tinjau.html,
+src/admin/main.js and src/admin/AdminApp.vue. Do not rewrite a lane's file: report the problem to
+that lane instead. Run npm test and npm run build; report every failure.
+```

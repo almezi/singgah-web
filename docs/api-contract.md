@@ -160,3 +160,117 @@ geolocate button; `App.vue` passes `position` to `SpotList` as the `userPos` pro
 
 Hard boundaries that never change: anon key only, RLS on, pending never public, no personal data,
 no `service_role` in the frontend, UI 100% Indonesian.
+
+---
+
+## 8. v0.2 contract — "Sarankan perubahan" + owner review page (FROZEN 2026-11-28, OQ-18)
+
+*Design: `docs/proposal-sarankan-perubahan.md`. Plan: `tasks/todo.md` → v0.2. Everything below is
+additive: sections 1–7 are unchanged. Same change process as §7: lanes report, they never edit.*
+
+### 8.1 New files and owners
+
+| File | Owner lane | Everyone else |
+|---|---|---|
+| `supabase/status-hidden.sql`, `supabase/suggestions.sql` | S | Read only |
+| `supabase/admin.sql` | H | Read only |
+| `src/lib/suggestionView.js` (+ `.test.js`), additions to `src/lib/supabase.js`, additions to `src/composables/useSpots.js` | L | Read only |
+| `src/components/SuggestChangeSheet.vue`, `src/components/SpotDetail.vue` | U | Read only |
+| `src/admin/api.js` | R1 | Read only |
+| `src/admin/LoginForm.vue` | R2 | Read only |
+| `src/admin/NewSpotsTab.vue` | R3 | Read only |
+| `src/admin/SuggestionsTab.vue` | R4 | Read only |
+| `src/admin/AllSpotsTab.vue` | R5 | Read only |
+| `src/App.vue`, `vite.config.js`, `tinjau.html`, `src/admin/main.js`, `src/admin/AdminApp.vue` | VI (integrator) | Read only |
+| `docs/data-model.md`, `ui-copy.md`, `owner-guide.md`, `manual-test-checklist.md`, `guided-tour.md` | W | Read only |
+
+### 8.2 Public app signatures
+
+| Export | File | Shape | Does |
+|---|---|---|---|
+| `SUGGEST_FIELDS` | `src/lib/suggestionView.js` | `['water','hours','bike_parking','women_friendly','notes']` | the only fields a visitor may suggest |
+| `changedFields(current, form)` | `src/lib/suggestionView.js` | `(SPOT, object) => object` | returns only keys of `SUGGEST_FIELDS` whose value in `form` differs from `current`. Returns `{}` if nothing differs. A value of `false` is a real change (e.g. `true → false`). A key missing from `form` is "no change". Never returns `undefined` values |
+| `insertSuggestion(spotId, changes)` | `src/lib/supabase.js` | `async (uuid, object) => void` | inserts into `spot_suggestions`. `changes` may hold the five `SUGGEST_FIELDS`, `gone` (boolean) and `comment` (string, max 300). Throws **before** any network call if `changes` has no field and `gone` is not `true`. Insert with **no `.select()`** (same reason as `insertPendingSpot`) |
+| `suggestChange(spotId, changes)` | `useSpots()` | `async (uuid, object) => void` | calls `insertSuggestion`; rethrows on failure so the UI never shows false success. Does **not** change `spots` or `filteredSpots` |
+
+**Null means "no change".** In `spot_suggestions`, a `null` column means the visitor suggested
+nothing for that field. A visitor cannot suggest going back to `Belum ada info`.
+
+### 8.3 Component contract additions
+
+| Component | Props (in) | Emits (out) | Job |
+|---|---|---|---|
+| `SuggestChangeSheet.vue` | `active` (boolean), `spot` (`SPOT` or `null`), `submitState` (`idle/pending/success/error`) | `cancel`, `submit(changes)` | offcanvas, pre-filled from `spot`, `Kirim saran` disabled until something differs or `Spot ini sudah tidak ada` is ticked. Emits only `changes` (changed fields + optional `gone` + optional `comment`). Success view only when `submitState === 'success'` |
+| `SpotDetail.vue` (addition) | unchanged | adds `suggest(spotId)` | secondary button `Sarankan perubahan` below `Masih ada ✓` |
+
+`App.vue` owns the sheet's open state, calls `suggestChange`, sets `submitState`, and shows the
+toast. The sheet never imports `supabase.js` or `useSpots`.
+
+### 8.4 Admin API (`src/admin/api.js`, lane R1)
+
+The only admin file that talks to Supabase. It creates its **own** client with the same anon key and
+`auth.storageKey = 'singgah-admin-auth'`. The public client in `src/lib/supabase.js` keeps no session
+(`persistSession: false`), so being signed in at `/tinjau.html` never changes how the public app talks
+to the database (public write policies are `to anon` only).
+The signed-in session plus `is_admin()` in RLS gives the owner more rights; the key stays anon.
+
+| Export | Shape | Does |
+|---|---|---|
+| `signIn(email, password)` | `async => session` | `auth.signInWithPassword`; throws on failure |
+| `signOut()` | `async => void` | `auth.signOut` |
+| `getSession()` | `async => session or null` | current session |
+| `isAdmin()` | `async => boolean` | `rpc('is_admin')`; `false` for anyone not in `admins` |
+| `listPendingSpots()` | `async => SPOT[]` | `spots` where `status='pending'`, newest first |
+| `approveSpot(id)` | `async => void` | `status → 'approved'` |
+| `rejectSpot(id)` | `async => void` | deletes the pending row |
+| `listPendingSuggestions()` | `async => SUGGESTION[]` | pending rows, newest first, each with a `spot` object (current values) |
+| `applySuggestion(id, fields)` | `async (uuid, string[]) => void` | `rpc('apply_suggestion', { suggestion_id, fields })`; `fields` ⊆ `SUGGEST_FIELDS` |
+| `dismissSuggestion(id)` | `async => void` | marks `done` + `reviewed_at`, changes nothing else |
+| `hideSpot(id)` | `async => void` | `status → 'hidden'` |
+| `restoreSpot(id)` | `async => void` | `status → 'approved'` |
+| `searchSpots(query)` | `async => SPOT[]` | name search over `approved` and `hidden`, max 50 |
+| `updateSpot(id, changes)` | `async (uuid, object) => void` | updates `name, type, lat, lng, water, hours, bike_parking, women_friendly, notes` only |
+
+`SUGGESTION` = the `spot_suggestions` columns (§8.5) plus `spot` (the current `SPOT` row).
+
+### 8.5 Database names
+
+`spots.status` check becomes `('approved','pending','hidden')`. Anon policies on `spots` are
+**unchanged**; `hidden` rows are invisible to anon because the select policy reads only `approved`.
+
+```text
+public.spot_suggestions
+  id uuid pk, spot_id uuid → spots(id) on delete cascade,
+  water text null, hours text null, bike_parking boolean null,
+  women_friendly boolean null, notes text null,
+  gone boolean not null default false, comment text null,
+  status text not null default 'pending' ('pending'|'done'),
+  reviewed_at timestamptz null, created_at timestamptz default now()
+
+public.admins (user_id uuid primary key references auth.users(id))
+public.is_admin() returns boolean            -- true only for users listed in admins
+public.apply_suggestion(suggestion_id uuid, fields text[]) returns void
+```
+
+Rules: anon may only `insert` into `spot_suggestions` (forced `status='pending'`, `reviewed_at`
+null, spot must be `approved`, max 5 pending per spot). Anon has **no** select/update/delete on it.
+All owner policies check `is_admin()`. `apply_suggestion` checks `is_admin()` itself, copies only
+the listed `fields` from the suggestion into the spot, and marks the suggestion `done` in one
+transaction. It never touches `gone`: hiding a closed spot is always the owner's explicit
+`hideSpot(id)`.
+
+### 8.6 Admin component contract
+
+All admin components import `./api.js` directly (they are a separate page, not part of the public
+`App.vue` flow). Props and emits:
+
+| Component | Props | Emits | Job |
+|---|---|---|---|
+| `LoginForm.vue` | — | `signed-in` | email + password form, Indonesian errors, no sign-up link |
+| `NewSpotsTab.vue` | — | — | `Spot baru`: pending list, edit, `Setujui`, `Tolak` (confirm before delete) |
+| `SuggestionsTab.vue` | — | — | `Saran perubahan`: current vs suggested, per-field checkbox, `Terapkan`, `Abaikan`, `Sembunyikan spot` (confirm) |
+| `AllSpotsTab.vue` | — | — | `Semua spot`: search, edit, `Pulihkan` for hidden |
+| `AdminApp.vue` | — | — | login gate (`isAdmin()` must be true), three tabs, `Keluar` |
+
+Hard boundaries unchanged: anon key only, no `service_role` in any frontend file, pending and
+hidden rows never public, no personal data from visitors.

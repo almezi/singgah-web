@@ -85,6 +85,29 @@ create table spots (
   `last_verified_at` on an approved row, rate-limited to one bump per spot per hour. Decided at
   gate G3, 2026-11-09 — see Open Question 1 (resolved).
 
+## v0.2 plan (approved 2026-11-28, OQ-18 — NOT part of the MVP, no code before v0.1 is deployed)
+
+Full design: `docs/proposal-sarankan-perubahan.md`. Summary of what the owner approved:
+
+- **`Sarankan perubahan`:** visitors suggest corrections to water, hours, bike parking,
+  women-friendly, notes, or "sudah tidak ada". Never name, type or location. Suggestions go into a
+  new private table `spot_suggestions`: anon `insert` only, no anon select/update/delete, never
+  public. Anon policies on `spots` stay unchanged.
+- **Cap per spot:** the anon insert policy refuses a new suggestion when that spot already has 5
+  `pending` suggestions (limits table flooding; no login means no per-person limit).
+- **`reviewed_at`** column on `spot_suggestions` so the owner can see what was handled.
+- **`spots.status` gets a third value `hidden`** (soft delete). The `status` check becomes
+  `('approved','pending','hidden')`. The anon select policy still reads only `approved`, so hidden
+  spots vanish from the map with no RLS change. Closed-spot suggestions are never applied
+  automatically: the owner confirms each one.
+- **Owner review page `/tinjau.html`:** Supabase Auth, **email + password**, public sign-up
+  switched off (decided Q4, 2026-11-28). An `admins` table + `is_admin()` function gate owner-only
+  policies. `apply_suggestion(suggestion_id, fields text[])` runs in one transaction. Tabs:
+  `Spot baru`, `Saran perubahan`, `Semua spot`. Vite multi-page build, no Vue Router, no new
+  dependency (supabase-js already includes Auth). Replaces dashboard review (L3) once shipped.
+- **Rules that do not change:** `service_role` never in the frontend; visitors give no personal
+  data (only the owner's own login email lives in Supabase Auth).
+
 ## Commands
 
 ```
