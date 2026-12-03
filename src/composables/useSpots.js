@@ -16,7 +16,11 @@ const type = ref(''); // chip jenis terpilih ('' = semua)
 
 function loadPendingMine() {
   try {
-    pendingMine.value = JSON.parse(localStorage.getItem('singgah-pending-mine') || '[]');
+    const saved = JSON.parse(localStorage.getItem('singgah-pending-mine') || '[]');
+    // Nilai lokal bisa diubah orang: terima hanya array berisi objek.
+    pendingMine.value = Array.isArray(saved)
+      ? saved.filter((r) => r && typeof r === 'object' && typeof r.name === 'string')
+      : [];
   } catch {
     pendingMine.value = [];
   }
