@@ -24,6 +24,7 @@ const {
   pendingMine,
   query,
   type,
+  flags,
   filteredSpots,
   load,
   addPending,
@@ -347,10 +348,12 @@ onBeforeUnmount(() => {
         :spots="filteredSpots"
         :query="query"
         :type="type"
+        :flags="flags"
         :pending-mine="pendingMine"
         :user-pos="userPos"
         @update:query="query = $event"
         @update:type="type = $event"
+        @update:flags="flags = $event"
         @select="openDetail"
       />
 

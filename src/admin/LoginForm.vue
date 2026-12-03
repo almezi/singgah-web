@@ -1,4 +1,4 @@
-<!-- src/admin/LoginForm.vue — form masuk pemilik (email + kata sandi); emit "signed-in" setelah berhasil. -->
+<!-- src/admin/LoginForm.vue — form masuk pemilik; memberi tahu AdminApp setelah sesi berhasil dibuat. -->
 <script setup>
 import { ref } from 'vue';
 import { signIn } from './api.js';
@@ -30,8 +30,11 @@ async function onSubmit() {
 </script>
 
 <template>
-  <form class="mx-auto" style="max-width: 360px" novalidate @submit.prevent="onSubmit">
-    <h1 class="h4 mb-3">Masuk pemilik</h1>
+  <form class="admin-login" novalidate @submit.prevent="onSubmit">
+    <div class="admin-login__intro">
+      <h2>Masuk pemilik</h2>
+      <p>Masuk untuk meninjau spot dan saran sebelum perubahan tampil di peta.</p>
+    </div>
 
     <div class="mb-3">
       <label for="admin-email" class="form-label">Email</label>
@@ -63,8 +66,7 @@ async function onSubmit() {
 
     <button
       type="submit"
-      class="btn btn-primary w-100"
-      style="min-height: 44px"
+      class="btn btn-primary admin-login__submit"
       :disabled="loading || !email || !password"
     >
       <span v-if="loading" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>

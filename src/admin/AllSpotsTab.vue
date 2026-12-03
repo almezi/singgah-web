@@ -2,7 +2,7 @@
 // src/admin/AllSpotsTab.vue — tab 'Semua spot': cari spot, ubah datanya, sembunyikan atau pulihkan.
 import { ref, onBeforeUnmount } from 'vue';
 import { searchSpots, updateSpot, hideSpot, restoreSpot } from './api.js';
-import { SPOT_TYPES, WATER_LABELS, UNKNOWN_LABEL } from '../lib/spotView.js';
+import { SPOT_TYPES, TRUST_FIELDS, WATER_LABELS, UNKNOWN_LABEL } from '../lib/spotView.js';
 
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 300;
@@ -57,6 +57,11 @@ const actionError = ref('');
 const typeOptions = Object.entries(SPOT_TYPES).map(([value, t]) => ({ value, label: t.label }));
 const waterOptions = Object.entries(WATER_LABELS).map(([value, label]) => ({ value, label }));
 
+// true / false / null → 'true' / 'false' / '' (nilai select berupa teks)
+function triToString(v) {
+  return v === true ? 'true' : v === false ? 'false' : '';
+}
+
 // Ubah nilai spot menjadi isi form (semua berupa teks/boolean sederhana)
 function formFromSpot(spot) {
   let women = '';
@@ -69,6 +74,9 @@ function formFromSpot(spot) {
     hours: spot.hours || '',
     bike_parking: spot.bike_parking === true,
     women_friendly: women,
+    free_shower: triToString(spot.free_shower), // v0.3.0
+    can_sleep: triToString(spot.can_sleep),
+    safe_at_night: triToString(spot.safe_at_night),
     notes: spot.notes || '',
     lat: String(spot.lat ?? ''),
     lng: String(spot.lng ?? ''),
@@ -89,6 +97,11 @@ function closeForm() {
   confirmingHide.value = false;
   successMsg.value = '';
   actionError.value = '';
+}
+
+// 'true' / 'false' / '' → true / false / null
+function stringToTri(s) {
+  return s === 'true' ? true : s === 'false' ? false : null;
 }
 
 // Teks kosong menjadi null (tidak pernah dikarang)
@@ -124,6 +137,9 @@ function readForm() {
       hours: textOrNull(f.hours),
       bike_parking: f.bike_parking,
       women_friendly: women,
+      free_shower: stringToTri(f.free_shower),
+      can_sleep: stringToTri(f.can_sleep),
+      safe_at_night: stringToTri(f.safe_at_night),
       notes: textOrNull(f.notes),
     },
   };
@@ -226,202 +242,243 @@ function typeLabel(type) {
 </script>
 
 <template>
-  <div id="all-spots-tab">
-    <label for="all-spots-search" class="form-label fw-semibold">Cari spot</label>
-    <input
-      id="all-spots-search"
-      v-model="queryText"
-      type="search"
-      class="form-control mb-3"
-      placeholder="Ketik minimal 2 huruf nama spot"
-      autocomplete="off"
-      @input="onQueryInput"
-    />
-
-    <div aria-live="polite">
-      <p v-if="searchState === 'idle'" class="text-body-secondary">
-        Ketik minimal 2 huruf untuk mencari.
-      </p>
-      <p v-else-if="searchState === 'loading'" class="text-body-secondary">Mencari…</p>
-      <div v-else-if="searchState === 'error'" class="alert alert-danger" role="alert">
-        Gagal mencari spot. Coba lagi.
-      </div>
-      <p v-else-if="results.length === 0" class="text-body-secondary">Tidak ada spot yang cocok.</p>
+  <section aria-labelledby="all-spots-heading">
+    <div class="admin-section-heading">
+      <h2 id="all-spots-heading">Semua spot</h2>
+      <p>Cari spot untuk memperbarui informasi, menyembunyikan, atau memulihkannya.</p>
     </div>
 
-    <ul v-if="results.length > 0" class="list-group mb-4">
-      <li
-        v-for="spot in results"
-        :key="spot.id"
-        class="list-group-item p-0"
-        :class="{ active: selected && selected.id === spot.id }"
+    <div class="admin-spots-layout">
+      <aside class="admin-search-panel" aria-label="Pencarian spot">
+        <label for="all-spots-search" class="form-label">Cari spot</label>
+        <input
+          id="all-spots-search"
+          v-model="queryText"
+          type="search"
+          class="form-control"
+          placeholder="Ketik minimal 2 huruf nama spot"
+          autocomplete="off"
+          @input="onQueryInput"
+        />
+
+        <div class="admin-search-status" aria-live="polite">
+          <p v-if="searchState === 'idle'" class="mb-0">Ketik minimal 2 huruf untuk mencari.</p>
+          <p v-else-if="searchState === 'loading'" class="mb-0">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            Mencari…
+          </p>
+          <div v-else-if="searchState === 'error'" class="alert alert-danger mb-0" role="alert">
+            Gagal mencari spot. Coba lagi.
+          </div>
+          <p v-else-if="results.length === 0" class="mb-0">Tidak ada spot yang cocok.</p>
+        </div>
+
+        <ul v-if="results.length > 0" class="admin-results">
+          <li v-for="spot in results" :key="spot.id" class="admin-result">
+            <button
+              type="button"
+              class="admin-result__button"
+              :aria-pressed="Boolean(selected && selected.id === spot.id)"
+              @click="openSpot(spot)"
+            >
+              <span class="admin-result__name">{{ spot.name }}</span>
+              <span
+                v-if="selected && selected.id === spot.id"
+                class="admin-result__selected"
+              >
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                Dipilih
+              </span>
+              <span class="admin-result__badges">
+                <span class="badge text-bg-secondary">{{ typeLabel(spot.type) }}</span>
+                <span v-if="spot.status === 'hidden'" class="badge text-bg-warning">
+                  Disembunyikan
+                </span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </aside>
+
+      <form
+        v-if="selected && form"
+        class="admin-editor"
+        novalidate
+        @submit.prevent="save"
       >
-        <button
-          type="button"
-          class="btn w-100 text-start d-flex align-items-center flex-wrap gap-2 py-2 px-3 border-0"
-          :class="selected && selected.id === spot.id ? 'text-white' : ''"
-          style="min-height: 44px"
-          @click="openSpot(spot)"
-        >
-          <span class="fw-semibold me-auto">{{ spot.name }}</span>
-          <span class="badge text-bg-secondary">{{ typeLabel(spot.type) }}</span>
-          <span v-if="spot.status === 'hidden'" class="badge text-bg-warning">Disembunyikan</span>
-        </button>
-      </li>
-    </ul>
-
-    <form v-if="selected && form" class="card card-body" novalidate @submit.prevent="save">
-      <div class="d-flex align-items-center gap-2 mb-3">
-        <h2 class="h5 mb-0 me-auto">Ubah spot</h2>
-        <span v-if="selected.status === 'hidden'" class="badge text-bg-warning">Disembunyikan</span>
-        <button type="button" class="btn-close" aria-label="Tutup form" @click="closeForm"></button>
-      </div>
-
-      <div class="mb-3">
-        <label for="edit-name" class="form-label">Nama</label>
-        <input id="edit-name" v-model="form.name" type="text" class="form-control" :disabled="busy" />
-      </div>
-
-      <div class="mb-3">
-        <label for="edit-type" class="form-label">Jenis</label>
-        <select id="edit-type" v-model="form.type" class="form-select" :disabled="busy">
-          <option v-for="t in typeOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
-        </select>
-      </div>
-
-      <div class="mb-3">
-        <label for="edit-water" class="form-label">Air</label>
-        <select id="edit-water" v-model="form.water" class="form-select" :disabled="busy">
-          <option value="">{{ UNKNOWN_LABEL }}</option>
-          <option v-for="w in waterOptions" :key="w.value" :value="w.value">{{ w.label }}</option>
-        </select>
-      </div>
-
-      <div class="mb-3">
-        <label for="edit-hours" class="form-label">Jam buka</label>
-        <input
-          id="edit-hours"
-          v-model="form.hours"
-          type="text"
-          class="form-control"
-          :placeholder="UNKNOWN_LABEL"
-          :disabled="busy"
-        />
-      </div>
-
-      <div class="form-check mb-3">
-        <input
-          id="edit-bike"
-          v-model="form.bike_parking"
-          type="checkbox"
-          class="form-check-input"
-          :disabled="busy"
-        />
-        <label for="edit-bike" class="form-check-label">Ada parkir sepeda</label>
-      </div>
-
-      <div class="mb-3">
-        <label for="edit-women" class="form-label">Ramah perempuan</label>
-        <select id="edit-women" v-model="form.women_friendly" class="form-select" :disabled="busy">
-          <option value="">{{ UNKNOWN_LABEL }}</option>
-          <option value="true">Ya</option>
-          <option value="false">Tidak</option>
-        </select>
-      </div>
-
-      <div class="mb-3">
-        <label for="edit-notes" class="form-label">Catatan</label>
-        <textarea
-          id="edit-notes"
-          v-model="form.notes"
-          class="form-control"
-          rows="3"
-          :placeholder="UNKNOWN_LABEL"
-          :disabled="busy"
-        ></textarea>
-      </div>
-
-      <div class="row g-3 mb-3">
-        <div class="col-6">
-          <label for="edit-lat" class="form-label">Lintang (lat)</label>
-          <input
-            id="edit-lat"
-            v-model="form.lat"
-            type="text"
-            inputmode="decimal"
-            class="form-control"
-            :disabled="busy"
-          />
+        <div class="admin-editor__header">
+          <h3>Ubah spot</h3>
+          <span v-if="selected.status === 'hidden'" class="badge text-bg-warning">
+            Disembunyikan
+          </span>
+          <button type="button" class="btn-close" aria-label="Tutup form" @click="closeForm"></button>
         </div>
-        <div class="col-6">
-          <label for="edit-lng" class="form-label">Bujur (lng)</label>
-          <input
-            id="edit-lng"
-            v-model="form.lng"
-            type="text"
-            inputmode="decimal"
-            class="form-control"
-            :disabled="busy"
-          />
+
+        <div class="admin-editor__body">
+          <div class="admin-form-grid">
+            <div class="admin-field">
+              <label for="edit-name" class="form-label">Nama</label>
+              <input id="edit-name" v-model="form.name" type="text" class="form-control" :disabled="busy" />
+            </div>
+
+            <div class="admin-form-grid admin-form-grid--two">
+              <div class="admin-field">
+                <label for="edit-type" class="form-label">Jenis</label>
+                <select id="edit-type" v-model="form.type" class="form-select" :disabled="busy">
+                  <option v-for="t in typeOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
+                </select>
+              </div>
+
+              <div class="admin-field">
+                <label for="edit-water" class="form-label">Air</label>
+                <select id="edit-water" v-model="form.water" class="form-select" :disabled="busy">
+                  <option value="">{{ UNKNOWN_LABEL }}</option>
+                  <option v-for="w in waterOptions" :key="w.value" :value="w.value">{{ w.label }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-field">
+              <label for="edit-hours" class="form-label">Jam buka</label>
+              <input
+                id="edit-hours"
+                v-model="form.hours"
+                type="text"
+                class="form-control"
+                :placeholder="UNKNOWN_LABEL"
+                :disabled="busy"
+              />
+            </div>
+
+            <div class="admin-form-grid admin-form-grid--two">
+              <div class="admin-field admin-switch-field">
+                <div class="form-check">
+                  <input
+                    id="edit-bike"
+                    v-model="form.bike_parking"
+                    type="checkbox"
+                    class="form-check-input"
+                    :disabled="busy"
+                  />
+                  <label for="edit-bike" class="form-check-label">Ada parkir sepeda</label>
+                </div>
+              </div>
+
+              <div class="admin-field">
+                <label for="edit-women" class="form-label">Ramah perempuan</label>
+                <select id="edit-women" v-model="form.women_friendly" class="form-select" :disabled="busy">
+                  <option value="">{{ UNKNOWN_LABEL }}</option>
+                  <option value="true">Ya</option>
+                  <option value="false">Tidak</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-form-grid admin-form-grid--trust">
+              <div v-for="f in TRUST_FIELDS" :key="f.key" class="admin-field">
+                <label :for="'edit-' + f.key" class="form-label">{{ f.label }}</label>
+                <select :id="'edit-' + f.key" v-model="form[f.key]" class="form-select" :disabled="busy">
+                  <option value="">{{ UNKNOWN_LABEL }}</option>
+                  <option value="true">Ya</option>
+                  <option value="false">Tidak</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-field">
+              <label for="edit-notes" class="form-label">Catatan</label>
+              <textarea
+                id="edit-notes"
+                v-model="form.notes"
+                class="form-control"
+                rows="3"
+                :placeholder="UNKNOWN_LABEL"
+                :disabled="busy"
+              ></textarea>
+            </div>
+
+            <div class="admin-form-grid admin-form-grid--two">
+              <div class="admin-field">
+                <label for="edit-lat" class="form-label">Lintang (lat)</label>
+                <input
+                  id="edit-lat"
+                  v-model="form.lat"
+                  type="text"
+                  inputmode="decimal"
+                  class="form-control"
+                  :disabled="busy"
+                />
+              </div>
+              <div class="admin-field">
+                <label for="edit-lng" class="form-label">Bujur (lng)</label>
+                <input
+                  id="edit-lng"
+                  v-model="form.lng"
+                  type="text"
+                  inputmode="decimal"
+                  class="form-control"
+                  :disabled="busy"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-status-stack" aria-live="polite">
+            <div v-if="actionError" class="alert alert-danger" role="alert">{{ actionError }}</div>
+            <div v-if="successMsg" class="alert alert-success" role="status">{{ successMsg }}</div>
+          </div>
+
+          <div v-if="confirmingHide" class="alert alert-warning admin-confirm mb-0" role="alert">
+            <p class="mb-2">Sembunyikan spot ini dari publik? Spot bisa dipulihkan kapan saja.</p>
+            <div class="admin-confirm__actions">
+              <button type="button" class="btn btn-danger" :disabled="busy" @click="confirmHide">
+                Ya, sembunyikan
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                :disabled="busy"
+                @click="confirmingHide = false"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-actions">
+            <button type="submit" class="btn btn-primary" :disabled="busy">
+              {{ busy ? 'Menyimpan…' : 'Simpan' }}
+            </button>
+
+            <button
+              v-if="selected.status === 'approved' && !confirmingHide"
+              type="button"
+              class="btn btn-outline-danger"
+              :disabled="busy"
+              @click="confirmingHide = true"
+            >
+              Sembunyikan
+            </button>
+
+            <button
+              v-if="selected.status === 'hidden'"
+              type="button"
+              class="btn btn-outline-success"
+              :disabled="busy"
+              @click="restore"
+            >
+              Pulihkan
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div v-else class="admin-editor-placeholder">
+        <div>
+          <i class="bi bi-pencil-square admin-state__icon" aria-hidden="true"></i>
+          Pilih spot dari hasil pencarian untuk mengubah informasinya.
         </div>
       </div>
-
-      <div aria-live="polite">
-        <div v-if="actionError" class="alert alert-danger" role="alert">{{ actionError }}</div>
-        <div v-if="successMsg" class="alert alert-success" role="status">{{ successMsg }}</div>
-      </div>
-
-      <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary" style="min-height: 44px" :disabled="busy">
-          {{ busy ? 'Menyimpan…' : 'Simpan' }}
-        </button>
-
-        <button
-          v-if="selected.status === 'approved' && !confirmingHide"
-          type="button"
-          class="btn btn-outline-danger"
-          style="min-height: 44px"
-          :disabled="busy"
-          @click="confirmingHide = true"
-        >
-          Sembunyikan
-        </button>
-
-        <button
-          v-if="selected.status === 'hidden'"
-          type="button"
-          class="btn btn-outline-success"
-          style="min-height: 44px"
-          :disabled="busy"
-          @click="restore"
-        >
-          Pulihkan
-        </button>
-      </div>
-
-      <div v-if="confirmingHide" class="alert alert-warning mt-3 mb-0" role="alert">
-        <p class="mb-2">Sembunyikan spot ini dari publik? Spot bisa dipulihkan kapan saja.</p>
-        <div class="d-flex gap-2">
-          <button
-            type="button"
-            class="btn btn-danger"
-            style="min-height: 44px"
-            :disabled="busy"
-            @click="confirmHide"
-          >
-            Ya, sembunyikan
-          </button>
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
-            style="min-height: 44px"
-            :disabled="busy"
-            @click="confirmingHide = false"
-          >
-            Batal
-          </button>
-        </div>
-      </div>
-    </form>
-  </div>
+    </div>
+  </section>
 </template>

@@ -85,6 +85,16 @@ create table spots (
   `last_verified_at` on an approved row, rate-limited to one bump per spot per hour. Decided at
   gate G3, 2026-11-09 — see Open Question 1 (resolved).
 
+## v0.3.0 plan (approved by owner 2026-12-03, OQ-22): more useful data
+
+New nullable boolean columns on `spots`: `free_shower`, `can_sleep`, `safe_at_night`
+(`true` / `false` / `null`; `null` = `Belum ada info`, never guessed, no backfill).
+`spot_suggestions` gets the same three booleans plus `warning text` (`closed`, `locked_night`,
+`unsafe` or null). The warning goes to the review page only; it is **not** a column on `spots`
+and is never public. "Terakhir dikonfirmasi N hari lalu" is computed from `last_verified_at`
+(no new column). Three new filter chips (`Mandi gratis`, `Boleh tidur`, `Aman malam`) show only
+spots where the value is `true`. Details: `tasks/plan-v0.3.0.md`, `docs/data-model.md` section 8.
+
 ## v0.2 plan (approved 2026-11-28, OQ-18 — NOT part of the MVP, no code before v0.1 is deployed)
 
 **Status 2026-12-03:** built and merged into `main` (PR #3) **before** v0.1 was deployed, so the

@@ -227,3 +227,30 @@ what gives extra rights. The `service_role` key is never in the frontend.
   always come from their defaults. The RLS `WITH CHECK` still forces `pending` + `user`.
 - Triggers `spots_limit_pending` (200 pending user spots) and `spot_suggestions_limit_pending`
   (300 pending, 5 per spot, under an advisory lock) also set `created_at` on the server.
+
+
+---
+
+## 8. v0.3.0 additions (approved 2026-12-03, OQ-22; SQL file `supabase/trust-fields.sql`)
+
+New columns on `spots` (all `boolean`, nullable, no default, existing rows stay `null`):
+
+| Column | Shown in UI as | `true` | `false` | `null` |
+|---|---|---|---|---|
+| `free_shower` | `Mandi gratis` row | `Ya` | `Tidak` | `Belum ada info` |
+| `can_sleep` | `Boleh tidur` row | `Ya` | `Tidak` | `Belum ada info` |
+| `safe_at_night` | `Aman malam` row | `Ya` | `Tidak` | `Belum ada info` |
+
+New columns on `spot_suggestions`: the same three booleans (`null` = no change suggested) and
+`warning text null check (warning in ('closed','locked_night','unsafe') or warning is null)`.
+`warning` is **not** a column on `spots`. The owner reads it on the review page and decides what
+to do (edit notes, hide the spot). `apply_suggestion()` accepts the three new field names in
+`fields` and never copies `warning`.
+
+The `spot_suggestions_must_change` check also passes when `warning` or any of the three new
+booleans is not null. A suggestion with only a `warning` is valid.
+
+The anon insert grant on `spots` (`hardening.sql`) adds `free_shower`, `can_sleep`, `safe_at_night`.
+
+`last_verified_at` is unchanged. The UI text is computed: `Dikonfirmasi hari ini`,
+`Dikonfirmasi N hari lalu`, or `Belum diverifikasi` when null.

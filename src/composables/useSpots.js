@@ -3,6 +3,7 @@
 // composable ini; components menerima data lewat props dan mengirim event ke atas.
 
 import { computed, ref } from 'vue';
+import { matchesFlags } from '../lib/spotView';
 import { bumpVerified, insertPendingSpot, insertSuggestion, loadApprovedSpots } from '../lib/supabase';
 
 // Jenis spot yang sah (kolom `type`, docs/data-model.md)
@@ -13,6 +14,7 @@ const spots = ref([]); // hanya spot approved (dari database)
 const pendingMine = ref([]); // spot pending milik pengguna ini (disimpan lokal)
 const query = ref(''); // teks pencarian
 const type = ref(''); // chip jenis terpilih ('' = semua)
+const flags = ref([]); // v0.3.0: chip Mandi gratis / Boleh tidur / Aman malam (nama kolom)
 
 function loadPendingMine() {
   try {
@@ -37,7 +39,7 @@ const filteredSpots = computed(() => {
   return spots.value.filter((s) => {
     const matchType = !type.value || s.type === type.value;
     const matchQuery = !q || (s.name || '').toLowerCase().includes(q);
-    return matchType && matchQuery;
+    return matchType && matchQuery && matchesFlags(s, flags.value);
   });
 });
 
@@ -102,6 +104,7 @@ export function useSpots() {
     pendingMine,
     query,
     type,
+    flags,
     filteredSpots,
     TYPES,
     load,

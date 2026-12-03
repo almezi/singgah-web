@@ -1,6 +1,16 @@
 // src/lib/spotView.test.js — tes untuk helper tampilan spot (nilai kosong, waktu relatif, label).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TYPE_CHIPS, UNKNOWN_LABEL, isUnknown, relTime, verifyText } from './spotView';
+import {
+  TRUST_FIELDS,
+  TYPE_CHIPS,
+  UNKNOWN_LABEL,
+  confirmedText,
+  isUnknown,
+  matchesFlags,
+  relTime,
+  triLabel,
+  verifyText,
+} from './spotView';
 
 describe('isUnknown', () => {
   it('mengembalikan "Belum ada info" untuk null, undefined, dan string kosong', () => {
@@ -55,5 +65,57 @@ describe('TYPE_CHIPS', () => {
   it('"Semua" dulu, lalu lima jenis', () => {
     expect(TYPE_CHIPS).toHaveLength(6);
     expect(TYPE_CHIPS[0]).toEqual({ value: '', label: 'Semua' });
+  });
+});
+
+describe('confirmedText', () => {
+  const NOW = new Date('2026-12-03T12:00:00Z').getTime();
+  const DAY = 86400000;
+  const ago = (ms) => new Date(NOW - ms).toISOString();
+
+  it('kosong → Belum diverifikasi', () => {
+    expect(confirmedText(null, NOW)).toBe('Belum diverifikasi');
+    expect(confirmedText('', NOW)).toBe('Belum diverifikasi');
+  });
+
+  it('kurang dari sehari → hari ini', () => {
+    expect(confirmedText(ago(5 * 3600 * 1000), NOW)).toBe('Dikonfirmasi hari ini');
+    expect(confirmedText(ago(-3600 * 1000), NOW)).toBe('Dikonfirmasi hari ini');
+  });
+
+  it('N hari lalu', () => {
+    expect(confirmedText(ago(DAY), NOW)).toBe('Dikonfirmasi 1 hari lalu');
+    expect(confirmedText(ago(3 * DAY + 1000), NOW)).toBe('Dikonfirmasi 3 hari lalu');
+  });
+});
+
+describe('triLabel', () => {
+  it('true, false, dan kosong', () => {
+    expect(triLabel(true)).toBe('Ya');
+    expect(triLabel(false)).toBe('Tidak');
+    expect(triLabel(null)).toBe(UNKNOWN_LABEL);
+    expect(triLabel(undefined)).toBe(UNKNOWN_LABEL);
+  });
+});
+
+describe('TRUST_FIELDS / matchesFlags', () => {
+  it('tiga kolom baru', () => {
+    expect(TRUST_FIELDS.map((f) => f.key)).toEqual(['free_shower', 'can_sleep', 'safe_at_night']);
+  });
+
+  it('tanpa chip: semua lolos', () => {
+    expect(matchesFlags({}, [])).toBe(true);
+  });
+
+  it('hanya true yang lolos; false dan null tidak', () => {
+    expect(matchesFlags({ can_sleep: true }, ['can_sleep'])).toBe(true);
+    expect(matchesFlags({ can_sleep: false }, ['can_sleep'])).toBe(false);
+    expect(matchesFlags({ can_sleep: null }, ['can_sleep'])).toBe(false);
+    expect(matchesFlags({}, ['can_sleep'])).toBe(false);
+  });
+
+  it('beberapa chip harus terpenuhi semua', () => {
+    const spot = { can_sleep: true, free_shower: false };
+    expect(matchesFlags(spot, ['can_sleep', 'free_shower'])).toBe(false);
   });
 });

@@ -221,6 +221,40 @@ yourself an owner (`docs/owner-guide.md` §8). Use one approved test spot.
 - [ ] `/tinjau.html` cannot be put in an iframe on another site (`frame-ancestors 'none'`)
 - [ ] Supabase: public sign-ups are off and MFA is on for the owner account
 
+## G. v0.3.0 new fields (after `trust-fields.sql`)
+
+- [ ] SQL editor: `select free_shower, can_sleep, safe_at_night from spots limit 3;` runs; old spots show `null`
+- [ ] Detail view of an old spot: `Mandi gratis`, `Boleh tidur`, `Aman malam` all say `Belum ada info`
+- [ ] Add a spot with `Boleh tidur = Ya`: it lands `pending` and the review page shows `Ya`
+- [ ] Approve it. Chip `Boleh tidur` shows it; the same chip hides spots that are `Tidak` or `Belum ada info`
+- [ ] Send a suggestion that changes only `Mandi gratis`: the review page shows old → new; `Terapkan` updates the spot
+- [ ] Send a suggestion with only `Peringatan = Tidak aman`: the review page shows the warning; the spot itself is unchanged and no warning is public
+- [ ] A spot confirmed with `Masih ada ✓` shows `Dikonfirmasi hari ini`; one never confirmed shows `Belum diverifikasi`
+
+## H. Owner workspace visual checks (`/tinjau.html`)
+
+Run these at 320px, 390px, 768px, 1024px, and 1440px. Check both light and dark themes.
+Authenticated checks require the owner account; never put its credentials in this document.
+
+- [ ] Loading, login, access-denied, and connection-error states each show one `h1` (`Panel pemilik`),
+      stay inside the focused surface, and have no horizontal page scroll.
+- [ ] The login form has visible labels, a compact 44px submit button, readable error text, and a
+      logical keyboard focus order.
+- [ ] Signed in: the sticky header, `Keluar`, and all three tabs remain visible and usable. The active
+      tab has icon/text plus border/background treatment, not color alone; arrow-key support is not
+      required, but every tab is reachable by Tab and has visible focus.
+- [ ] `Spot baru`: cards are one column on small screens and two columns at `>= 992px`; each map stays
+      inside its rounded card; all v0.3.0 trust fields remain present; primary, save, and destructive
+      actions are distinct and at least 44px tall.
+- [ ] `Saran perubahan`: warnings appear before comparisons; long spot names and comments wrap;
+      `Saat ini` and `Saran` remain distinguishable without color; warning-only cards still allow
+      `Abaikan`.
+- [ ] `Semua spot`: search/results stack above the editor on small screens and form a 320px results
+      rail beside the editor at `>= 992px`; long names wrap; `Dipilih` is shown with an icon, border,
+      and background; hide/restore confirmations remain readable.
+- [ ] Tab through header, tabs, forms, confirmations, result buttons, and card actions. Every control
+      has visible focus and a 44px target. Browser console has no errors or warnings.
+
 ## Related docs
 
 - `docs/deployment.md` — deploy steps and free-tier notes

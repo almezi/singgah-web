@@ -14,6 +14,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import Offcanvas from 'bootstrap/js/dist/offcanvas'; // hanya komponen Offcanvas (bukan seluruh bundle)
+import TriStateField from './TriStateField.vue';
 
 const props = defineProps({
   active: { type: Boolean, default: false },
@@ -49,6 +50,9 @@ const form = reactive({
   hours: '',
   bike: false,
   women: null,
+  free_shower: null, // v0.3.0: true / false / null = 'Belum ada info'
+  can_sleep: null,
+  safe_at_night: null,
   notes: '',
 });
 
@@ -75,6 +79,9 @@ function resetForm() {
   form.hours = '';
   form.bike = false;
   form.women = null; // kembali ke 'Belum ada info'
+  form.free_shower = null;
+  form.can_sleep = null;
+  form.safe_at_night = null;
   form.notes = '';
   formOpen.value = false;
   // form dirender ulang lewat v-if, tapi bersihkan kelas validasi bila elemennya masih ada
@@ -109,6 +116,9 @@ function onSubmit() {
     hours: form.hours.trim() || null,
     bike_parking: form.bike,
     women_friendly: form.women, // Ya / Tidak / Belum ada info → true / false / null
+    free_shower: form.free_shower,
+    can_sleep: form.can_sleep,
+    safe_at_night: form.safe_at_night,
     notes: form.notes.trim() || null,
   });
   // C6 versi jujur: parent yang menulis ke database dan mengubah submitState —
@@ -324,6 +334,11 @@ onBeforeUnmount(() => {
               <label class="chip-btn" for="add-women-unknown">Belum ada info</label>
             </div>
           </fieldset>
+
+          <!-- v0.3.0: tiga status baru, default 'Belum ada info' (= null) -->
+          <TriStateField v-model="form.free_shower" name="add-shower" label="Mandi gratis" />
+          <TriStateField v-model="form.can_sleep" name="add-sleep" label="Boleh tidur" />
+          <TriStateField v-model="form.safe_at_night" name="add-night" label="Aman malam" />
 
           <!-- C8: Catatan — teks etiket, boleh kosong -->
           <div class="mb-3">

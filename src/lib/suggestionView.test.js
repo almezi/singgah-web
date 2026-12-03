@@ -1,7 +1,7 @@
 // src/lib/suggestionView.test.js — tes Vitest untuk changedFields (helper murni, lane L).
 
 import { describe, expect, it } from 'vitest';
-import { changedFields } from './suggestionView';
+import { SUGGEST_FIELDS, changedFields } from './suggestionView';
 
 const spot = {
   water: 'kran_mandi',
@@ -35,5 +35,14 @@ describe('changedFields', () => {
   it('kunci yang tidak ada di form = tidak berubah', () => {
     expect(changedFields(spot, {})).toEqual({});
     expect(changedFields(spot, { hours: undefined })).toEqual({});
+  });
+
+  it('field baru v0.3.0: null → true adalah perubahan, null → null bukan', () => {
+    expect(SUGGEST_FIELDS).toEqual(expect.arrayContaining(['free_shower', 'can_sleep', 'safe_at_night']));
+    expect(changedFields(spot, { can_sleep: true })).toEqual({ can_sleep: true });
+    expect(changedFields(spot, { can_sleep: null })).toEqual({});
+    expect(changedFields({ ...spot, free_shower: true }, { free_shower: false })).toEqual({
+      free_shower: false,
+    });
   });
 });

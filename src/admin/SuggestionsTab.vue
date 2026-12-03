@@ -8,7 +8,7 @@ import {
   hideSpot,
 } from './api.js';
 import { SUGGEST_FIELDS } from '../lib/suggestionView.js';
-import { WATER_LABELS, isUnknown } from '../lib/spotView.js';
+import { WARNING_LABELS, WATER_LABELS, isUnknown } from '../lib/spotView.js';
 
 // Label field (docs/ui-copy.md)
 const FIELD_LABELS = {
@@ -17,6 +17,9 @@ const FIELD_LABELS = {
   bike_parking: 'Parkir sepeda',
   women_friendly: 'Ramah perempuan',
   notes: 'Catatan',
+  free_shower: 'Mandi gratis', // v0.3.0
+  can_sleep: 'Boleh tidur',
+  safe_at_night: 'Aman malam',
 };
 
 const items = ref([]); // tiap item: { s: suggestion, ticked: {field: bool}, busy, error, confirmHide }
@@ -27,7 +30,7 @@ const loadError = ref('');
 function show(field, value) {
   if (value === null || value === undefined || value === '') return isUnknown(value);
   if (field === 'water') return WATER_LABELS[value] || String(value);
-  if (field === 'bike_parking' || field === 'women_friendly') return value ? 'Ya' : 'Tidak';
+  if (typeof value === 'boolean') return value ? 'Ya' : 'Tidak'; // semua field boolean
   return String(value);
 }
 
@@ -114,89 +117,121 @@ onMounted(load);
 </script>
 
 <template>
-  <section>
-    <h2 class="h5 mb-3">Saran perubahan</h2>
+  <section aria-labelledby="suggestions-heading">
+    <div class="admin-section-heading">
+      <h2 id="suggestions-heading">Saran perubahan</h2>
+      <p>Bandingkan informasi saat ini dengan saran pengunjung sebelum menerapkannya.</p>
+    </div>
 
-    <div v-if="loading" class="text-muted">
-      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Memuat…
+    <div v-if="loading" class="admin-state" role="status">
+      <div class="admin-state__body">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        Memuat saran…
+      </div>
     </div>
 
     <div v-else-if="loadError" class="alert alert-danger" role="alert">
-      {{ loadError }}
-      <button type="button" class="btn btn-sm btn-outline-danger ms-2" @click="load">Coba lagi</button>
+      <div class="admin-alert-row">
+        <span>{{ loadError }}</span>
+        <button type="button" class="btn btn-outline-danger" @click="load">Coba lagi</button>
+      </div>
     </div>
 
-    <p v-else-if="items.length === 0" class="text-muted">Tidak ada saran baru.</p>
+    <div v-else-if="items.length === 0" class="admin-state">
+      <div class="admin-state__body">
+        <i class="bi bi-check-circle admin-state__icon" aria-hidden="true"></i>
+        Tidak ada saran baru.
+      </div>
+    </div>
 
-    <div v-else class="d-flex flex-column gap-3">
-      <article v-for="item in items" :key="item.s.id" class="card">
-        <div class="card-body">
-          <h3 class="h6 mb-2">{{ item.s.spot ? item.s.spot.name : 'Spot' }}</h3>
+    <div v-else class="admin-suggestion-list">
+      <article v-for="item in items" :key="item.s.id" class="admin-suggestion-card">
+        <div class="admin-suggestion-card__body">
+          <header class="admin-suggestion-card__header">
+            <h3>{{ item.s.spot ? item.s.spot.name : 'Spot' }}</h3>
+          </header>
 
-          <!-- Peringatan: ada yang melapor spot sudah tidak ada -->
-          <div v-if="item.s.gone" class="alert alert-warning py-2" role="alert">
+          <div v-if="item.s.gone" class="alert alert-warning" role="alert">
             <div class="fw-semibold">
               <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
               Ada yang melaporkan spot ini sudah tidak ada
             </div>
-            <div v-if="!item.confirmHide" class="mt-2">
+            <div v-if="!item.confirmHide" class="admin-warning-actions">
               <button
                 type="button"
-                class="btn btn-sm btn-outline-danger"
+                class="btn btn-outline-danger"
                 :disabled="item.busy"
                 @click="item.confirmHide = true"
               >
                 Sembunyikan spot
               </button>
             </div>
-            <div v-else class="mt-2">
-              <div class="mb-2">Yakin sembunyikan spot ini dari peta?</div>
-              <button
-                type="button"
-                class="btn btn-sm btn-danger me-2"
-                :disabled="item.busy"
-                @click="onHide(item)"
-              >
-                Ya, sembunyikan
-              </button>
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-secondary"
-                :disabled="item.busy"
-                @click="item.confirmHide = false"
-              >
-                Batal
-              </button>
+            <div v-else class="mt-3">
+              <p class="mb-2">Yakin sembunyikan spot ini dari peta?</p>
+              <div class="admin-warning-actions">
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  :disabled="item.busy"
+                  @click="onHide(item)"
+                >
+                  Ya, sembunyikan
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  :disabled="item.busy"
+                  @click="item.confirmHide = false"
+                >
+                  Batal
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Komentar pengunjung: teks biasa, tidak pernah v-html -->
-          <p v-if="item.s.comment" class="fst-italic mb-3">“{{ item.s.comment }}”</p>
-
-          <!-- Nilai sekarang vs saran, satu baris per field yang disarankan -->
-          <div v-for="f in suggestedFields(item.s)" :key="f" class="form-check mb-2">
-            <input
-              :id="'sg-' + item.s.id + '-' + f"
-              v-model="item.ticked[f]"
-              type="checkbox"
-              class="form-check-input"
-              :disabled="item.busy"
-            />
-            <label :for="'sg-' + item.s.id + '-' + f" class="form-check-label">
-              <span class="fw-semibold">{{ FIELD_LABELS[f] }}:</span>
-              <span class="text-muted">
-                {{ show(f, item.s.spot ? item.s.spot[f] : null) }}
-              </span>
-              <i class="bi bi-arrow-right mx-1" aria-hidden="true"></i>
-              <span class="fw-semibold">{{ show(f, item.s[f]) }}</span>
-            </label>
+          <div v-if="item.s.warning" class="alert alert-warning" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+            <span class="fw-semibold">Peringatan:</span>
+            {{ WARNING_LABELS[item.s.warning] || item.s.warning }}
           </div>
 
-          <div v-if="item.error" class="alert alert-danger py-2 mt-2" role="alert">
+          <p v-if="item.s.comment" class="admin-visitor-comment">“{{ item.s.comment }}”</p>
+
+          <div class="admin-comparison-list">
+            <div
+              v-for="f in suggestedFields(item.s)"
+              :key="f"
+              class="form-check admin-comparison"
+            >
+              <input
+                :id="'sg-' + item.s.id + '-' + f"
+                v-model="item.ticked[f]"
+                type="checkbox"
+                class="form-check-input"
+                :disabled="item.busy"
+              />
+              <label :for="'sg-' + item.s.id + '-' + f" class="form-check-label admin-comparison__label">
+                <span class="admin-comparison__field">{{ FIELD_LABELS[f] }}</span>
+                <span class="admin-comparison__values">
+                  <span class="admin-comparison__value">
+                    <span class="admin-comparison__caption">Saat ini</span>
+                    {{ show(f, item.s.spot ? item.s.spot[f] : null) }}
+                  </span>
+                  <i class="bi bi-arrow-right admin-comparison__arrow" aria-hidden="true"></i>
+                  <span class="admin-comparison__value fw-semibold">
+                    <span class="admin-comparison__caption">Saran</span>
+                    {{ show(f, item.s[f]) }}
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div v-if="item.error" class="alert alert-danger py-2 mt-3 mb-0" role="alert">
             {{ item.error }}
           </div>
 
-          <div class="d-flex gap-2 mt-3">
+          <div class="admin-actions">
             <button
               type="button"
               class="btn btn-primary"

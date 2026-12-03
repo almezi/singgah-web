@@ -28,6 +28,7 @@ function client() {
 // Kolom yang boleh diubah lewat updateSpot (§8.4) — selain ini diabaikan.
 const EDITABLE_FIELDS = [
   'name', 'type', 'lat', 'lng', 'water', 'hours', 'bike_parking', 'women_friendly', 'notes',
+  'free_shower', 'can_sleep', 'safe_at_night', // v0.3.0
 ];
 
 // Ubah / hapus baris, lalu pastikan benar-benar ada baris yang kena. RLS bisa diam-diam

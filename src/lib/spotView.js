@@ -59,3 +59,38 @@ export function verifyText(iso) {
   const rel = relTime(iso);
   return rel ? 'Diverifikasi ' + rel : 'Belum diverifikasi';
 }
+
+// v0.3.0 (D4): 'Dikonfirmasi hari ini' · 'Dikonfirmasi 3 hari lalu' · 'Belum diverifikasi'.
+// Dihitung dari last_verified_at saja (tanpa kolom baru). `now` boleh diisi untuk tes.
+export function confirmedText(iso, now = Date.now()) {
+  if (iso === null || iso === undefined || iso === '') return 'Belum diverifikasi';
+  const days = Math.floor((now - new Date(iso).getTime()) / 86400000);
+  if (days < 1) return 'Dikonfirmasi hari ini'; // juga untuk tanggal di masa depan
+  return 'Dikonfirmasi ' + days + ' hari lalu';
+}
+
+// v0.3.0 (D1): tiga kolom boolean baru. key = nama kolom, label = teks UI (docs/ui-copy.md)
+export const TRUST_FIELDS = [
+  { key: 'free_shower', label: 'Mandi gratis', icon: 'bi-droplet' },
+  { key: 'can_sleep', label: 'Boleh tidur', icon: 'bi-moon-stars' },
+  { key: 'safe_at_night', label: 'Aman malam', icon: 'bi-shield-lock' },
+];
+
+// true → 'Ya', false → 'Tidak', null/undefined → 'Belum ada info' (tidak pernah dikarang)
+export function triLabel(value) {
+  if (value === true) return 'Ya';
+  if (value === false) return 'Tidak';
+  return UNKNOWN_LABEL;
+}
+
+// Peringatan (hanya di saran, tidak publik): nilai kolom → label Indonesia
+export const WARNING_LABELS = {
+  closed: 'Tutup',
+  locked_night: 'Terkunci malam hari',
+  unsafe: 'Tidak aman',
+};
+
+// Chip saringan tambahan: spot lolos hanya bila SEMUA kolom terpilih bernilai true
+export function matchesFlags(spot, flags) {
+  return flags.every((key) => spot[key] === true);
+}

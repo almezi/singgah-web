@@ -9,6 +9,7 @@ import '@fontsource/plus-jakarta-sans/latin-800.css'; // font self-hosted (tanpa
 import '../assets/bootstrap-custom.scss';
 import '../assets/icons.css';
 import '../assets/main.css';
+import './admin.css';
 import AdminApp from './AdminApp.vue';
 
 // Tema awal dari pilihan yang sama dengan aplikasi publik (hindari kedipan)
