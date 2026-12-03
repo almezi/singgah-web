@@ -210,6 +210,17 @@ yourself an owner (`docs/owner-guide.md` §8). Use one approved test spot.
 
 ---
 
+## F. Security hardening checks (after `hardening.sql`, `spam-limits.sql` and the first deploy)
+
+- [ ] Add a spot on the public site: it saves and lands `pending` (the column grant still allows it)
+- [ ] Sign in at `/tinjau.html`, then in the same browser add a spot, send a suggestion and press
+      "Masih ada ✓" on the public site: all three still work (session isolation)
+- [ ] SQL editor: `select * from information_schema.role_table_grants where table_name='admins' and grantee in ('anon','authenticated');` returns no rows
+- [ ] Browser console on the map, on `/tinjau.html` and during sign-in: no Content-Security-Policy errors
+- [ ] Map tiles and the Plus Jakarta Sans font load (network tab shows no request to `fonts.googleapis.com`)
+- [ ] `/tinjau.html` cannot be put in an iframe on another site (`frame-ancestors 'none'`)
+- [ ] Supabase: public sign-ups are off and MFA is on for the owner account
+
 ## Related docs
 
 - `docs/deployment.md` — deploy steps and free-tier notes

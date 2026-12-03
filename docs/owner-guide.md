@@ -1,7 +1,7 @@
 # Owner guide — daily operations
 
-*What this doc does: the small set of things only you (the owner) do after the app is live. There
-is no admin UI in the MVP on purpose — you use the Supabase dashboard.*
+*What this doc does: the small set of things only you (the owner) do after the app is live. Since
+v0.2 you review on `/tinjau.html` (section 8); the Supabase dashboard is the fallback.*
 
 > **v0.2 note.** Section 8 (the review page `/tinjau.html`) is **v0.2, not in the v0.1 MVP**.
 > Until you finish section 8, keep using the Supabase dashboard as sections 1–7 describe.
@@ -88,12 +88,14 @@ works as a fallback. Do these steps **once**, in order. Take your time; each ste
 Why first: with sign-up on, a stranger could make an account. They still would not be an owner,
 but we keep the door closed anyway.
 
-### 8.2 Run the three SQL files, in this order
+### 8.2 Run the SQL files, in this order
 
 1. Dashboard → **SQL Editor** → **New query**.
 2. Open `supabase/status-hidden.sql` in your editor, copy everything, paste, press **Run**.
 3. Repeat with `supabase/suggestions.sql`.
 4. Repeat with `supabase/admin.sql`.
+5. Repeat with `supabase/spam-limits.sql` (limits on pending spots and suggestions).
+6. Repeat with `supabase/hardening.sql` (closes the `admins` table, limits what anon can insert).
 
 The order matters: `admin.sql` needs the table that `suggestions.sql` makes. Running a file twice
 is safe. If a file shows a red error, stop and tell the developer; do not run the next one.
@@ -156,4 +158,7 @@ scheduled query from section 2. Opening the review page counts as activity, but 
 
 - Only your own login email is stored (in Supabase Auth). Visitors still give no personal data.
 - The page uses the same public (anon) key. Never paste the `service_role` key anywhere.
+- Turn on MFA for your owner account (Authentication settings in the dashboard) and use a long,
+  unique password.
+- The review page uses its own login session. Signing in there does not change the public app.
 - Being signed in is not enough. Only users listed in `admins` can see or change anything.

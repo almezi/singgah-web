@@ -45,9 +45,9 @@ Each task is small: one branch, one PR, one thing to check. Order matters. Do ph
 ### Phase 0 — Clean up and launch (target tag `v0.2.0`)
 | ID | Task | Done when |
 |---|---|---|
-| L1 | Remove `.idea/` from git, add it to `.gitignore` | `git ls-files .idea` is empty |
-| L2 | Update `tasks/todo.md` to match what is built | Every finished step is marked |
-| L3 | Merge PR #3 after the test plan in the PR passes | PR merged into `main` |
+| L1 | ✅ 2026-12-03 Remove `.idea/` from git, add it to `.gitignore` | `git ls-files .idea` is empty |
+| L2 | ✅ 2026-12-03 Update `tasks/todo.md` to match what is built | Every finished step is marked |
+| L3 | ✅ 2026-12-03 Merge PR #3 (merged; PR test-plan items move to L5 and L7) | PR merged into `main` |
 | L4 | Check `spots_status_check` is the only status CHECK (query in the PR review) | One row returned |
 | L5 | Supabase dashboard: sign-ups off, MFA on, owner added to `admins` | Owner can sign in to `/tinjau.html` |
 | L6 | Run `node scripts/seed-spots.mjs --dry-run`, then the real seed if the table is empty | `select count(*)` on approved spots matches |
@@ -102,8 +102,8 @@ Each task is small: one branch, one PR, one thing to check. Order matters. Do ph
 
 ## 4. Branching strategy for this plan
 
-This extends `docs/branching-strategy.md`. That file said `build/mvp` is deleted after v0.1.0.
-The repo has since used `build/sarankan-perubahan` for v0.2. The rule below replaces both.
+`docs/branching-strategy.md` was rewritten on 2026-12-03 and is the full reference. This section
+is the short version for the plan.
 
 **Rule: `main` is always deployable. One short-lived branch per task group. One PR per branch.
 One tag per deploy.**

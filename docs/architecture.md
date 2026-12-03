@@ -18,7 +18,8 @@ this doc.
 
 **A Vue 3 single-page app, built by Vite, that talks directly to a hosted database.** There is no
 server we write and no backend code — the browser loads one built bundle, then reads spots from
-Supabase over HTTPS. Bootstrap, Leaflet and supabase-js are npm dependencies bundled by Vite.
+Supabase over HTTPS. Since v0.2 there is a second entry, `tinjau.html` (owner review page,
+`src/admin/`), built as its own bundle so admin code never ships in the public app. Bootstrap, Leaflet and supabase-js are npm dependencies bundled by Vite.
 
 That shape serves the owner's goal (OQ-15, 2026-11-14: learn Vue for their career) while keeping
 the project's rule: every file readable top to bottom, "it just works" over cleverness.
@@ -143,9 +144,10 @@ two-pane desktop stays).
 
 ## 6. What is deliberately absent
 
-No TypeScript, no vue-router, no Pinia/Vuex, no other UI framework, no test runner, no
-PWA/offline, no service worker, no photos, no accounts, no reviews, no admin UI, no instant
-publish, no second tile provider. All parked on purpose — see `docs/SPEC-singgah.md` →
+No TypeScript, no vue-router, no Pinia/Vuex, no other UI framework, no
+PWA/offline, no service worker, no photos, no visitor accounts, no reviews, no instant
+publish, no second tile provider. (Since then: Vitest covers the pure helpers, and v0.2 added the
+owner-only review page `/tinjau.html` with one owner login, OQ-18.) All parked on purpose — see `docs/SPEC-singgah.md` →
 Boundaries and Out of Scope.
 
 **"Mobile" here means a phone browser, not a native app** (SPEC decision 5). The future mobile

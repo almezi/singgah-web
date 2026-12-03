@@ -32,7 +32,12 @@ Run these after the five files above, in this order, one query each:
 at once. It cannot stop a determined attacker, only keep the queue from growing without bound;
 see the comment at the top of the file. Clear the queue on `/tinjau.html` to free slots.
 
-## 2. How to approve a pending spot (the owner's only admin job)
+## 2. How to approve a pending spot
+
+**Normal way (v0.2):** sign in at `/tinjau.html` → tab `Spot baru` → `Setujui` or `Tolak`.
+Suggestions and hiding/restoring spots are on the same page (`docs/owner-guide.md`).
+
+**Fallback (dashboard), if the review page is down:**
 
 1. Dashboard → **Table Editor** → `spots`.
 2. Find the new row with `status = pending` — every user submission lands there.
@@ -40,8 +45,7 @@ see the comment at the top of the file. Clear the queue on `/tinjau.html` to fre
 4. Done. The row now passes the anon SELECT policy, so it appears on the public map and list
    the next time the app loads spots.
 
-There is no admin UI on purpose — the dashboard is the admin tool. Check a submission before
-approving it, and never approve rows in bulk.
+Check a submission before approving it, and never approve rows in bulk.
 
 ## 3. Weekly heartbeat (free tier)
 

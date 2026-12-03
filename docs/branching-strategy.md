@@ -1,234 +1,192 @@
-# Branching strategy — adopted
+# Branching strategy
 
-*What this doc does: defines how to use git for Singgah. **Adopted by the owner 2026-11-09**
-(OQ-13 closed in `docs/decision-log.md`). Sources: `AGENTS.md` (gated phases),
-`tasks/todo.md` (waves + one-file-one-owner), `docs/deployment.md` (CLI deploy), and the actual
-git state of this repo.*
-
----
-
-## 0. The recommendation in one line
-
-**Use one protected `main` branch, one short-lived integration branch `build/mvp` for the whole
-implementation phase, and tag every deploy. Branch by *phase*, never by *agent*.**
-
-That is a simplified GitHub Flow with a staging branch. It is deliberately small: a solo beginner
-owner, no CI, and a manual checklist do not need GitFlow. (Amended 2026-11-14: the app now builds
-with Vite — OQ-15 — but the workflow is unchanged; `npm run build` runs locally and on Vercel.)
+*What this doc does: defines how to use git for Singgah. First adopted 2026-11-09 (OQ-13).
+**Rewritten 2026-12-03** to match what the repo really does now: pull requests into a protected
+`main`, short-lived branches, one tag per deploy. The roadmap that uses it is
+`docs/improvement-plan.md`. Related: `AGENTS.md` (gated phases), `tasks/todo.md`,
+`docs/deployment.md` (deploy and rollback).*
 
 ---
 
-## 1. Where the repo actually is (checked 2026-11-09)
+## 0. The rule in one line
+
+**`main` is always deployable. All work happens on a short-lived branch and enters `main` through
+a pull request. Every deploy gets a tag. Branch by phase or task, never by agent.**
+
+It is GitHub Flow with a tag per release. It is small on purpose: one owner, a beginner, one
+Supabase project, and a manual test checklist.
+
+---
+
+## 1. Where the repo is (checked 2026-12-03)
 
 | Fact | Value |
 |---|---|
-| Current branch | `main` |
-| Other local branches | none |
-| Remote | `origin` → `https://github.com/almezi/singgah-web.git`, tracks `origin/main` |
-| Commits | `main` holds the full spec/plan/docs baseline (`075c793`, `96190b3`, `35471a6`) plus the 2026-11-09 approval-edits commit |
-| Tags | **none** yet — one per deploy, starting with the first deploy |
-| Working tree | clean after the approval commit; code lives on `build/mvp` (created 2026-11-09 for Wave P) |
-| `.gitignore` | `.DS_Store`, `.env`, `*.local` |
+| Remote | `origin` → `https://github.com/almezi/singgah-web.git` |
+| Merged so far | `build/mvp` (v0.1, PR #1 and #2) and `build/sarankan-perubahan` (v0.2, PR #3) |
+| Current work branch | `build/v0.2.0-1` (Phase 0: clean up and launch) |
+| Tags | **none yet.** The first deploy will be `v0.2.0` (v0.1.0 was never tagged) |
+| CI | `.github/workflows/ci.yml`: `npm ci`, `npm test`, `npm run build`, on pushes to `main` and `build/mvp` and on every pull request |
+| Deploy | manual: `npx vercel --prod` from a clean, tagged `main` |
 
-**Immediate consequence:** the baseline is saved and the convention is adopted — spec/docs
-changes commit to `main`, code commits to `build/mvp`, and every deploy gets a tag.
-
----
-
-## 2. The constraint that decides everything
-
-`tasks/todo.md` runs **2 agents in parallel in this same working directory**, kept safe by
-**one file = one owner** (lane A owns `js/map.js`, lane B owns `js/spots.js`, etc.).
-
-A git branch is a property of the *whole working directory*, not of a file. So:
-
-> If agent A is on `feat/map` and agent B is on `feat/list`, a single `git switch` moves **both**
-> of them. They cannot be on different branches at the same time in one directory.
-
-Therefore:
-
-- ✅ **Branch by phase / state.** Both agents commit to the same branch, to different files.
-  File ownership already gives the isolation; git branches add nothing here.
-- ❌ **Do not create a branch per lane** (`wave1-map`, `wave1-list`, …). It breaks the shared
-  working tree and creates merge work with zero benefit.
-- ⚠️ If you ever *do* want true branch isolation, use `git worktree` to give each agent its own
-  directory. That is an advanced technique — not for the MVP, and it changes the todo's
-  file-ownership model. Park it.
-
-This also means branch-level PR review is not the review mechanism. **The review gates are the
-owner gates G1–G5 in `tasks/todo.md` plus `docs/manual-test-checklist.md`.**
+Old `build/mvp` and `build/sarankan-perubahan` branches can be deleted locally and on GitHub once
+you are sure everything is in `main`.
 
 ---
 
-## 3. The branch set
+## 2. Branches
 
-| Branch | Lifetime | Who commits | What lives here | Rule |
-|---|---|---|---|---|
-| `main` | permanent | owner only (merges) | approved spec, plan, docs, design, released code | **Always deployable. Always clean before `npx vercel --prod`.** |
-| `build/mvp` | temporary, deleted after v0.1.0 | both agents + integrator | all implementation waves F → A/B → C/D → E/T → I | Half-finished states are OK here. Never deployed. |
-| `fix/<short-name>` | hours/days, after launch | owner / 1 agent | one bug fix off `main` | Merge back, delete, tag a patch. |
+| Branch | Lifetime | What lives here | Rule |
+|---|---|---|---|
+| `main` | permanent | released code and approved docs | Always deployable. Protected: changes only through a PR. |
+| `build/<release>-<n>` | days to weeks | one release's worth of work, for example `build/v0.2.0-1` | Half-finished states are OK here. Never deployed from here. |
+| `feat/<phase>-<name>` | days | one feature or one block of tasks from the plan, for example `feat/d-trust-fields` | One PR. Delete after merge. |
+| `fix/<name>` | hours to days | one bug in released code, for example `fix/tile-csp` | One PR, then a patch tag. |
+| `chore/<name>` | hours | cleanup, CI, docs only | One PR. |
+| `spec/<name>` | days | spec and decision-log changes that need owner approval before code | One PR. Code starts only after the owner approves it in a later turn. |
 
-Tags, not branches, mark releases: `v0.1.0`, `v0.1.1`, `v0.2.0`. Cheap rollback: redeploy a tag.
+Use a `build/` branch when a release bundles many small tasks (like Phase 0). Use `feat/` and
+`fix/` for everything else. Do not keep both open for the same files.
 
-**Mapping to the gated phases:**
-
-```
-Specify ─ Plan ─ Tasks        → main        (docs, spec, design, todo)   [you are here]
-Implement (waves 0–4)         → build/mvp   (all code)
-Deploy + dogfood (P1–P5)      → main + tag v0.1.0
-After launch                  → fix/* off main → tag v0.1.1
-```
+Tags mark releases, not branches: `v0.2.0` first deploy, `v0.2.1` a fix, `v0.3.0` new features.
+Rollback means redeploying an earlier tag.
 
 ---
 
-## 4. Step-by-step, starting today
+## 3. The constraint that still decides a lot: parallel agents share one directory
 
-**Step 1 — save the baseline (do this first, before any branch exists).**
+A git branch belongs to the **whole working directory**. If agent A is on `feat/map` and agent B
+on `feat/list`, one `git switch` moves both of them. So:
 
-```
-git add AGENTS.md SPEC-singgah.md MOCKUP-PROMPT-singgah.md PROTOTYPE-PROMPT-singgah.md README.md docs/ tasks/ design/
-git commit -m "docs: spec, plan, todo, architecture and design board"
-git push origin main
-```
+- ✅ **Branch by task or phase.** Agents on the same branch edit **different files**. The
+  one-file-one-owner rule in `tasks/todo.md` and `docs/api-contract.md` gives the isolation.
+- ❌ **Never a branch per agent** in the same directory.
+- ⚠ If you ever need real branch isolation, use `git worktree` (one directory per branch).
+  It is advanced. Park it.
+- ⚠ **Two AI sessions in one directory are the same risk.** On 2026-12-03 two sessions edited the
+  same docs at once. Run one session per directory, or one worktree per session.
 
-Review `git status` before committing. Do **not** blindly `git add .`: `.workbuddy-ai/` is
-project data (keep it, decide separately whether to track it), `.zcode/` and `.vercel/` are local
-tooling. **Never** stage a key or a `.env`.
+---
 
-**Step 2 — owner approves gates G1–G5.** No code before that (`AGENTS.md`).
-
-**Step 3 — create the integration branch.**
-
-```
-git switch -c build/mvp
-```
-
-**Step 4 — commit once per wave, not once per file.** Both agents commit to `build/mvp` as they
-finish steps; never edit each other's files. Suggested messages:
+## 4. Flow for one task
 
 ```
-wave 0: frozen contract (F1-F6)
-wave 1: map lane A + list/detail lane B
-wave 2: contribute lane C + seed lane D
-wave 3: backend lane E + docs lane T
-wave 4: integration I1-I6
+main ──●────────────────●─────────────●──── tags: v0.2.0 · v0.2.1 · v0.3.0
+        \              / \            /
+         build/v0.2.0-1   feat/d-trust-fields
 ```
 
-A wave boundary is a natural "roll back to here" point. Keep commits small enough that one bad
-wave is revertable.
-
-**Step 5 — integration agent runs the full `docs/manual-test-checklist.md` on `build/mvp`.**
-
-**Step 6 — merge to `main`, tag, deploy.** Only after the checklist passes and no pending spot
-is publicly visible.
-
-```
-git switch main
-git merge --no-ff build/mvp -m "release: v0.1.0"
-git tag -a v0.1.0 -m "Singgah MVP v0.1.0"
-git push origin main --tags
-npx vercel --prod
-```
-
-`--no-ff` keeps the whole build as one visible merge, easy to revert in one command.
-
-**Step 7 — after the release is confirmed live, delete the branch.**
-
-```
-git branch -d build/mvp
-git push origin --delete build/mvp   # only if it was pushed
-```
+1. **Branch from an up-to-date `main`.**
+   ```
+   git switch main && git pull
+   git switch -c feat/d-trust-fields
+   ```
+2. **Spec first for anything marked ⚠ in the plan** (schema, new dependency, auth, new feature).
+   Open a `spec/<name>` PR with the SPEC and decision-log change. Wait for owner approval in a
+   later turn. Only then start the code branch.
+3. **Commit small.** Message format: `type(scope): short summary`, with type one of `feat`, `fix`,
+   `chore`, `docs`, `ci`, `refactor`, `test`. Examples from the history:
+   `feat(suggestions): add spot change suggestions…`, `fix(auth): isolate admin session…`.
+4. **Check locally:** `npm test` and `npm run build`. For database changes also run the matching
+   checks in `docs/manual-test-checklist.md`.
+5. **Open a PR into `main`.** The description lists: what changed, which SQL files the owner must
+   run and in which order, anything needing owner approval, and a test plan with checkboxes.
+6. **CI must be green**, then the owner reviews and merges (squash or merge commit, both fine).
+   Delete the branch after merging.
+7. **Deploy from a clean `main`:**
+   ```
+   git switch main && git pull && git status      # must be clean
+   npm test && npm run build
+   npx vercel --prod
+   git tag -a v0.2.0 -m "Singgah v0.2.0" && git push origin v0.2.0
+   ```
+8. **After the deploy:** open the live site, check the console for CSP errors, then update
+   `tasks/todo.md` (mark the task done with the date).
 
 ---
 
 ## 5. Hard rules
 
-1. **Deploy only from a clean `main`.** `npx vercel --prod` ships whatever is in the current
-   working tree — it does not care which branch you are on. Check `git status` and
-   `git branch --show-current` first. Never deploy from `build/mvp`.
-2. **Tag every production deploy.** No tag = no known-good rollback point. See
-   `docs/deployment.md` §6.
+1. **Deploy only from a clean `main`.** `npx vercel --prod` ships whatever is in the working
+   tree, whatever the branch. Run `git status` and `git branch --show-current` first.
+2. **Tag every production deploy.** No tag means no known-good rollback point
+   (`docs/deployment.md` §6).
 3. **Never commit a `service_role` key, `.env`, or any privileged key.** The anon key in
-   `js/config.js` is public by design and safe to commit; the seed script's key stays in an
-   environment variable. If a key ever leaks, deleting the branch does **not** fix it — rotate the
-   key in Supabase first.
-4. **No `git push --force` to `main`.** No rebasing shared history. For a beginner, `merge` is
+   `src/lib/config.js` is public by design. The seed script's key stays in an environment
+   variable. If a key ever leaks, deleting the branch does **not** fix it: rotate the key in
+   Supabase first.
+4. **No `git push --force` to `main`** and no rebasing shared history. For a beginner, `merge` is
    safer than `rebase`.
-5. **Never leave `main` with half-built code.** The whole reason `build/mvp` exists is that
-   waves 1–3 are intentionally incomplete.
-6. **`SPEC-singgah.md` changes land on `main` first**, then merge `main` into `build/mvp` so
-   code never drifts from the source of truth (`AGENTS.md`: spec first, then code).
-7. **Don't commit generated junk**: `.vercel/`, `.DS_Store`, screenshots in `/tmp`. Consider
-   adding `.vercel/` and `.zcode/` to `.gitignore`. Keep `design/*.png` — it is an approved
-   deliverable.
+5. **Never leave `main` with half-built code.** Unfinished work stays on its branch.
+6. **Spec first.** `docs/SPEC-singgah.md` changes land (via a `spec/` PR or the first commit of a
+   branch) before the code that depends on them.
+7. **Don't commit generated or local files:** `.idea/`, `.DS_Store`, `.vercel/`, `dist/`,
+   `node_modules/`, `.env*`. Keep `design/*.png`, it is an approved deliverable.
+8. **Protect `main` on GitHub** (require a PR, require the CI check, no direct pushes, no force
+   pushes). It is one settings page, and it enforces rule 4 and rule 5 for you.
 
 ---
 
-## 6. Why not the usual alternatives
+## 6. Database changes need extra care
+
+**Supabase is not versioned by git.** The free tier is one project with no preview database. A
+branch cannot have its own schema or its own `spots` rows.
+
+- SQL files in `supabase/` are migrations that **the owner runs by hand**. Name each file by what
+  it does, keep it safe to re-run, and list it in the run order in `supabase/README.md`.
+- The PR description says which files to run, in which order, and what to check afterwards.
+- Merging a PR does not change the database. Running the SQL does. Keep code that needs a new
+  column or function from reaching production before the SQL has been run.
+- Take a backup (export or snapshot of `spots`) before a schema change.
+- Never experiment with RLS on the live project. A mistake can expose `pending` rows.
+- Test "add spot" and "suggest a change" submissions land in the **real** pending queue. Clean
+  them up on `/tinjau.html` (`docs/owner-guide.md`).
+
+**Vercel Git integration would bypass the manual gate.** If you connect the GitHub repo so that
+pushes auto-deploy, every push to `main` deploys, and previews share the same Supabase project.
+For now keep the CLI deploy from a clean tagged `main`. If you connect it later, limit
+production deploys to `main`.
+
+---
+
+## 7. Why not the alternatives
 
 | Option | Verdict | Why |
 |---|---|---|
-| **GitFlow** (`develop` + `release/*` + `hotfix/*`) | ❌ | 3+ long-lived branches, release trains, no CI, no versioned releases to coordinate. Way too much machinery for one beginner and one MVP. |
-| **Branch per agent / per lane** | ❌ | Breaks the shared working directory (§2). Also duplicates the isolation that file ownership already provides. |
-| **Everything straight on `main`** | ⚠️ possible but risky | Simplest of all, and fine once v0.1.0 is live. But during the first build, `main` would hold half-wired waves, and one careless `npx vercel --prod` ships them. The gated workflow wants a review point. |
-| **GitHub Flow** (main + feature branches) | ⚠️ close | Good after launch for `fix/*`. During the initial build it would mean many short branches switching a shared directory many times. |
-| **Trunk-based + `build/mvp`** | ✅ | Two branches, matches the phase gates, gives one clean review/merge point, trivial to learn. |
+| GitFlow (`develop`, `release/*`, `hotfix/*`) | ❌ | Too many long-lived branches for one owner and one app. |
+| Branch per agent or per lane | ❌ | Breaks the shared working directory (§3). File ownership already isolates the work. |
+| Everything straight on `main` | ❌ now | One careless `npx vercel --prod` ships half-finished work. It only made sense before the first deploy. |
+| Long-lived `develop` branch | ❌ | A second place where the truth lives. Short branches into `main` are simpler. |
+| Short branches + PRs into protected `main` + tags | ✅ | Matches how v0.1 and v0.2 were actually merged. One review point per change, easy rollback. |
 
 ---
 
-## 7. Two things git cannot isolate (important)
+## 8. CI note
 
-**Supabase is not versioned by git.** Free tier = one project, no preview database. A branch
-cannot have its own schema or its own `spots` rows. Consequences:
-
-- Schema / RLS changes in `supabase/` are applied manually by the owner to the one shared project.
-  Never experiment with RLS on the live project — a mistake can expose `pending` rows.
-- Test "add spot" submissions land in the **real** pending queue. Clean them up in the dashboard
-  (`docs/owner-guide.md`).
-
-**Vercel Git integration would bypass the manual gate.** If you later connect the GitHub repo so
-pushes auto-deploy, every push to `main` (and optionally every branch preview) deploys. For the
-MVP prefer the CLI `npx vercel --prod` from a clean tagged `main`; preview deployments also share
-the one Supabase project, so their test writes pollute the real queue. If you do connect it later,
-restrict production deploys to `main` and keep preview deployments off the prod Supabase project.
+`ci.yml` runs on pushes to `main` and `build/mvp`, and on every pull request. A branch such as
+`build/v0.2.0-1` is therefore tested when its PR is opened, not on each push. If you want tests on
+every push to your work branches, change `branches: [main, build/mvp]` to `branches: [main]` plus
+`'build/**'`, `'feat/**'`, `'fix/**'`. That is a one-line change in `.github/workflows/ci.yml`.
 
 ---
 
-## 8. After v0.1.0 (post-launch)
+## 9. Adoption status
 
-```
-main ── v0.1.0 ── fix/verification-toast ── merge ── v0.1.1
-```
-
-- Short `fix/<name>` branches off `main`, merged back within a day or two, deleted after merge.
-- Tag a patch for every deploy: `v0.1.1`, `v0.1.2`.
-- Bigger work (e.g. the parked PWA/TWA work, `docs/research-mobile-strategy.md`) gets its own
-  integration branch the same way `build/mvp` did.
-- If a deploy is bad: `git revert -m 1 <merge-commit>` or redeploy the previous tag; see
-  `docs/deployment.md` §6. Never rewrite history on `main`.
-
----
-
-## 9. Adoption status (2026-11-09)
-
-**Adopted by the owner** — OQ-13 is closed in `docs/decision-log.md`.
-
-- [x] Adopt `main` + `build/mvp` + tags (rather than committing everything straight to `main`)
-- [x] Keep `npx vercel --prod` as the only deploy path for MVP (already the locked command)
-- [ ] Protect `main` on GitHub (require a PR for merges; no direct push) — optional, recommended
-      once the owner is comfortable
-- [ ] Decide whether `.workbuddy-ai/` is committed as project history or left local — **do not
-      delete it**
-
-Branch rules are reflected in `tasks/todo.md` (waves) and `docs/deployment.md` (deploy gate).
+- [x] Short-lived integration branches merged by PR (done for v0.1 and v0.2)
+- [x] `npx vercel --prod` stays the only deploy path
+- [ ] First tag `v0.2.0` after the first deploy
+- [ ] Protect `main` on GitHub (rule 8)
+- [ ] Update the CI branch filter (§8)
+- [ ] Delete the merged `build/mvp` and `build/sarankan-perubahan` branches
 
 ---
 
 ## 10. Related docs
 
-- `tasks/todo.md` — waves, lanes, one-file-one-owner, gates G1–G5
-- `tasks/plan.md` — phase gates
+- `docs/improvement-plan.md` — roadmap and tasks that use these branches
+- `tasks/todo.md` — current phase, lanes, one-file-one-owner
 - `docs/deployment.md` — deploy gate, tags, rollback
-- `docs/decision-log.md` — OQ-13
-- `docs/setup.md` — local commands
+- `docs/decision-log.md` — OQ-13 (adopted 2026-11-09), OQ-19 (v0.2 built before v0.1 deploy)
+- `docs/manual-test-checklist.md` — checks before every deploy
+- `supabase/README.md` — SQL run order
 - `AGENTS.md` — spec-first rule and hard boundaries

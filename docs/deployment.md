@@ -24,14 +24,16 @@ your computer ── npx vercel --prod ──> Vercel (npm run build → dist/) 
 
 From `docs/manual-test-checklist.md`, the non-negotiables:
 
-- [ ] `grep -r service_role index.html css js data` returns nothing
+- [ ] `grep -r service_role index.html tinjau.html src data` returns nothing
+- [ ] Every SQL file in `supabase/README.md` has been run, including `spam-limits.sql` and `hardening.sql`
+- [ ] Supabase: public sign-ups off, MFA on for the owner account
 - [ ] RLS is on; anon sees **only** `approved` rows; anon cannot `UPDATE`/`DELETE`
 - [ ] No `pending` spot is visible on the public map or list
 - [ ] ≥ 100 approved spots, including the playbook spots
 - [ ] UI is 100% Indonesian; unknown values show `Belum ada info`
 - [ ] Manual checklist passes **on a real phone over mobile data**
 - [ ] `© OpenStreetMap contributors` attribution is visible on the map
-- [ ] No photos, accounts, reviews, login screens, or personal-data fields
+- [ ] No photos, visitor accounts, reviews, or personal-data fields (the only login is the owner's `/tinjau.html`)
 
 ## 3. Deploy
 
@@ -45,13 +47,17 @@ The first run links a free Vercel account and asks a few questions. Vercel auto-
 build command `npm run build`, output directory `dist/` — so the defaults are fine. Vercel gives
 you a public `*.vercel.app` URL.
 
+`vercel.json` is picked up automatically and adds the security headers (CSP, `frame-ancestors`).
+After the first deploy open the map, `/tinjau.html` and the sign-in, and check the browser console
+for CSP errors. If you change the tile provider, add its host to the CSP first.
+
 Open that URL on a phone on mobile data (not Wi-Fi) and walk the checklist once more.
 
 ## 4. After deploy
 
 | Step | Where | Done when |
 |---|---|---|
-| Approve one pending spot | Supabase dashboard | it appears on the map after reload |
+| Approve one pending spot | `/tinjau.html` (or the Supabase dashboard) | it appears on the map after reload |
 | Confirm `Masih ada ✓` | the app | `last_verified_at` changes |
 | Confirm 100+ spots + Indonesian UI | the app | SPEC success criteria 2 and 7 |
 | Owner uses it on one real trip | real world | the real acceptance test |

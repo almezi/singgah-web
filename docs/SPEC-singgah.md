@@ -19,7 +19,7 @@ one still exists. The owner uses it on their next ride — that is the real acce
 
 1. **Launch area:** Yogya city + Jakarta→Yogya corridor (not all Indonesia).
 2. **Contribution:** open add, no login — new spots go to a `pending` queue; only `approved` spots
-   are public. Owner approves via the Supabase dashboard (no admin UI in MVP).
+   are public. Owner approves via the Supabase dashboard in v0.1, and on the owner-only review page `/tinjau.html` from v0.2 (see "v0.2 plan").
 3. **UI language:** Indonesian only.
 4. **Build style:** ZCode builds the whole MVP, then gives a guided tour of every file.
 5. **Platform:** web-first — the MVP runs in the browser at a URL, opened on a laptop OR a phone
@@ -86,6 +86,10 @@ create table spots (
   gate G3, 2026-11-09 — see Open Question 1 (resolved).
 
 ## v0.2 plan (approved 2026-11-28, OQ-18 — NOT part of the MVP, no code before v0.1 is deployed)
+
+**Status 2026-12-03:** built and merged into `main` (PR #3) **before** v0.1 was deployed, so the
+"no code before v0.1 is deployed" rule was not followed. Recorded as OQ-19 in
+`docs/decision-log.md` for the owner to confirm. First deploy will ship v0.1 + v0.2 as `v0.2.0`.
 
 Full design: `docs/proposal-sarankan-perubahan.md`. Summary of what the owner approved:
 
@@ -207,8 +211,8 @@ Plus the dogfood criterion: the owner uses the app on one real trip.
 
 **Ask first:**
 - Any change to the `spots` table schema.
-- Adding any dependency beyond Vue, Vite, Bootstrap, Leaflet + supabase-js (all npm).
-- Adding authentication, photos, reviews, offline mode, or an admin UI.
+- Adding any dependency beyond Vue, Vite, Bootstrap, Leaflet + supabase-js and the self-hosted font `@fontsource/plus-jakarta-sans` (all npm).
+- Adding authentication beyond the owner login of v0.2, photos, reviews, or offline mode.
 - Switching hosting provider.
 
 **Never:**

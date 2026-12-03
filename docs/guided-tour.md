@@ -3,8 +3,8 @@
 *What this doc does: one plain-English paragraph per file, in the order a beginner should read
 them. Written for the owner, who is learning while building. From `tasks/todo.md` step T3.*
 
-No app code exists yet, so this tour describes **planned** files too. Files that exist today are
-marked ✅; planned files are marked ⏳. **Revised 2026-11-14 (OQ-15):** the app stack is now
+Status 2026-12-03: the app (v0.1 and v0.2) is built, so every file below exists and is marked ✅.
+(⏳ would mark a planned file.) **Revised 2026-11-14 (OQ-15):** the app stack is now
 Vue 3 + Vite, so the planned-file list below changed; the earlier plain-JS plan lives in git
 history.
 
@@ -100,55 +100,54 @@ history.
     description of each screen. Note: they disagree with the approved board on a few colors and
     strings — see `docs/decision-log.md`.
 
-## The application files (Vue 3 + Vite — ⏳ planned unless marked ✅)
+## The application files (Vue 3 + Vite — all built as of 2026-12-03)
 
 Read these in this order once they exist:
 
-21. ✅ **`js/config.js`** — the owner's file holding the real Supabase URL + anon key today.
-    **Wave 0 step F2 migrates these two values into `src/lib/config.js`** (owner consents before
-    the old file is deleted). Until then, this is where the keys live.
+21. 🗑 **`js/config.js`** — deleted 2026-11-24. Its URL + anon key moved into
+    `src/lib/config.js` in Wave 0 step F2.
 
-22. ⏳ **`index.html`** — the Vite entry: one root `<div id="app">` and one module script. Start
+22. ✅ **`index.html`** — the Vite entry: one root `<div id="app">` and one module script. Start
     here to see how the app is assembled.
 
-23. ⏳ **`src/main.js`** — `createApp`, the Bootstrap CSS/Icons imports, and the theme bootstrap.
+23. ✅ **`src/main.js`** — `createApp`, the Bootstrap CSS/Icons imports, and the theme bootstrap.
     The smallest file with the biggest job: starting the app.
 
-24. ⏳ **`src/lib/config.js`** — three constants and nothing else: the project URL, the public
+24. ✅ **`src/lib/config.js`** — three constants and nothing else: the project URL, the public
     anon key, and the one tile URL. Read it to see where secrets are (and are not).
 
-25. ⏳ **`src/lib/supabase.js`** — the only file that talks to Supabase. The client plus
+25. ✅ **`src/lib/supabase.js`** — the only file that talks to Supabase. The client plus
     `loadApprovedSpots()`, `insertPendingSpot()`, `bumpVerified()`, the `isUnknown()` helper and
     the frozen `SPOT` field list. The whole backend in one place.
 
-26. ⏳ **`src/composables/useSpots.js`** — the single shared state: approved spots, search +
+26. ✅ **`src/composables/useSpots.js`** — the single shared state: approved spots, search +
     type filters, the user's own pending spots. Read it to understand where data lives.
 
-27. ⏳ **`src/composables/useGeolocation.js`** — the `navigator.geolocation` wrapper with the
+27. ✅ **`src/composables/useGeolocation.js`** — the `navigator.geolocation` wrapper with the
     Indonesian failure toast. Small and self-contained.
 
-28. ⏳ **`src/App.vue`** — the layout shell: two-pane desktop, bottom sheet on mobile. Mounts the
+28. ✅ **`src/App.vue`** — the layout shell: two-pane desktop, bottom sheet on mobile. Mounts the
     five components and wires props down / events up. Owned by the integrator in Wave 4.
 
-29. ⏳ **`src/components/MapPane.vue`** — Leaflet setup, colored pins, geolocate, and pin-drop
+29. ✅ **`src/components/MapPane.vue`** — Leaflet setup, colored pins, geolocate, and pin-drop
     mode.
 
-30. ⏳ **`src/components/SpotList.vue`** and ⏳ **`SpotDetail.vue`** — the list cards, the detail
+30. ✅ **`src/components/SpotList.vue`** and ✅ **`SpotDetail.vue`** — the list cards, the detail
     card, and the `Masih ada ✓` button. Shows how unknown data becomes `Belum ada info`.
 
-31. ⏳ **`src/components/AddSpotSheet.vue`** — the add-spot flow: banner → pin → form → success.
+31. ✅ **`src/components/AddSpotSheet.vue`** — the add-spot flow: banner → pin → form → success.
     Where `pending` is born.
 
-32. ⏳ **`src/components/DarkModeToggle.vue`** — the `data-bs-theme` toggle persisted in
+32. ✅ **`src/components/DarkModeToggle.vue`** — the `data-bs-theme` toggle persisted in
     `localStorage`.
 
-33. ⏳ **`data/playbook-spots.json`** — the real researched spots. Research data: do not rewrite
+33. ✅ **`data/playbook-spots.json`** — the real researched spots. Research data: do not rewrite
     or delete casually.
 
-34. ⏳ **`scripts/seed-spots.mjs`** — the offline Node script that fills the database from
+34. ✅ **`scripts/seed-spots.mjs`** — the offline Node script that fills the database from
     Overpass plus the playbook JSON. Never runs in the browser.
 
-35. ⏳ **`supabase/`** — table SQL, RLS policies, and the verification write path. The database is
+35. ✅ **`supabase/`** — table SQL, RLS policies, and the verification write path. The database is
     the security boundary, not the browser.
 
 36. ✅ **`prototype/index.html`** — clickable mock-data prototype with no backend
@@ -196,15 +195,31 @@ exact names: `docs/api-contract.md` §8. Read them after the v0.1 files above.*
     `Spot ini sudah tidak ada` is ticked, and shows the thank-you message when `App.vue` says the
     send worked. It never talks to the database itself; `App.vue` does that.
 
-42. ⏳ **`src/admin/*`** — the code of the review page, kept apart from the public app. `api.js`
+42. ✅ **`src/admin/*`** — the code of the review page, kept apart from the public app. `api.js`
     is the only file that talks to Supabase (login, lists, approve, apply, hide). `LoginForm.vue`
     is the email and password form. `NewSpotsTab.vue`, `SuggestionsTab.vue` and `AllSpotsTab.vue`
     are the three tabs, and `AdminApp.vue` with `main.js` puts them together behind the login.
-    Some of these files may still be in progress.
 
-43. ⏳ **`tinjau.html`** — the second entry page of the build, next to `index.html`. It loads only
+43. ✅ **`tinjau.html`** — the second entry page of the build, next to `index.html`. It loads only
     the admin code, so the public page ships none of it. It is not linked from the public app;
     you open it by typing the address and `/tinjau.html`.
+
+44. ✅ **`vercel.json`** — the security headers Vercel adds to every page: a Content-Security-Policy
+    (own scripts, Supabase, the tile host), `frame-ancestors 'none'` so nobody can frame the
+    review page, `nosniff`, a referrer policy and a permissions policy. If you add a new external
+    host (a new tile provider, for example), add it here or the browser blocks it.
+
+45. ✅ **`supabase/spam-limits.sql`** — database triggers that cap pending spots (200) and pending
+    suggestions (300, five per spot) and set `created_at` on the server.
+
+46. ✅ **`supabase/hardening.sql`** — closes the `admins` table to everyone and lets anon fill only
+    the listed columns when adding a spot, so `id` and `created_at` cannot be forged.
+
+47. ✅ **`docs/security-review-2026-12-02.md`** — the security review: what was good, six findings,
+    and at the bottom what was fixed.
+
+48. ✅ **`docs/improvement-plan.md`** — the roast, how Singgah differs from similar apps, a task
+    list in small steps, and the branching rules for it. A proposal, not yet approved.
 
 ---
 

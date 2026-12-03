@@ -8,25 +8,26 @@ Launch area: **Yogyakarta city + the Jakarta→Yogya corridor**. UI language: **
 
 ---
 
-## ⚠️ Status: app v0.1 built — deploy pending (2026-11-15)
+## Status: v0.1 + v0.2 built, deploy pending (2026-12-03)
 
-The **Vue app is built and runs** on `build/mvp`: all five components (map, list, detail,
-add-spot sheet, dark mode), the frozen contract (`src/lib/*`), and a live Supabase project with
-**±7.2k approved spots** anyone can read (RLS verified live — pending rows are invisible to
-anon; `bump_verified` responds). The researched playbook spots are transcribed into
-`data/playbook-spots.json` (OQ-6 closed 2026-11-15, dry-run passed — awaiting owner approval for
-the real seed run). The verified plain-JS prototype (`prototype/index.html`) stays untouched as
-the design reference.
+The **Vue app is built and runs**: map, list, detail, add-spot sheet, "Masih ada ✓", dark mode,
+plus v0.2: **"Sarankan perubahan"** (visitors suggest corrections) and the owner review page
+**`/tinjau.html`** (email + password, owner-only). The live Supabase project holds ±7.2k approved
+spots (RLS verified). v0.2 was merged into `main` (PR #3, 2026-12-03). A security review
+(`docs/security-review-2026-12-02.md`) was done and fixed: split public/admin clients, spam limits,
+security headers (`vercel.json`), DB hardening (`supabase/hardening.sql`), self-hosted font.
 
-Remaining before launch: the real seed run, the Vercel account + deploy (P0–P1), and the
-real-phone checklist (I6 / P2–P5). Work is still gated — **Specify → Plan → Tasks → Implement**,
-with owner review between phases. See `AGENTS.md` and `tasks/todo.md`.
+Remaining before launch (Phase 0 in `tasks/todo.md`): run the SQL files, real seed run, tile provider choice, Vercel account +
+deploy (P0–P1), real-phone checklist, tag `v0.2.0`. After launch: see
+[`docs/improvement-plan.md`](docs/improvement-plan.md) (proposal). Work is gated: **Specify → Plan
+→ Tasks → Implement**, with owner review between phases. See `AGENTS.md` and `tasks/todo.md`.
 
 ## The short version of the technology
 
 A **Vue 3 single-page app built with Vite** (OQ-15, 2026-11-14 — JavaScript, no TypeScript).
-Bootstrap 5 + Bootstrap Icons, Leaflet 1.9 and supabase-js v2 are npm dependencies (OQ-2
-amended: supabase-js replaces the plain-fetch wrapper). The browser reads approved spots directly
+Bootstrap 5 + Bootstrap Icons, Leaflet 1.9, supabase-js v2 and a self-hosted font
+(`@fontsource/plus-jakarta-sans`) are npm dependencies (OQ-2 amended: supabase-js replaces the
+plain-fetch wrapper). The browser reads approved spots directly
 from Supabase through Row Level Security. Vercel auto-detects Vite (`npm run build` → `dist/`).
 A Node seed script (offline, never shipped) fills the database from OSM/Overpass plus researched
 playbook data.
@@ -36,18 +37,21 @@ Browser (phone / laptop)
    ├── Vue app (src/ components + composables)   ← built by Vite, served from dist/
    ├── Bootstrap / Icons / Leaflet / supabase-js ← npm dependencies, bundled
    ├── Supabase REST (anon key, RLS)            ← approved spots only
+   ├── /tinjau.html (owner, own login session)  ← review page, separate client
    └── OSM tiles (network only)                 ← one TILE_URL constant
 ```
 
-Three flows: **read** approved spots (RLS-enforced), **write** anonymous `pending` submissions,
-**verify** `Masih ada ✓` through the rate-limited `bump_verified` Postgres function (decided at
+Four flows: **read** approved spots (RLS-enforced), **write** anonymous `pending` submissions
+and suggestions, **review** (owner only), **verify** `Masih ada ✓` through the rate-limited `bump_verified` Postgres function (decided at
 G3). Full detail:
 [`docs/architecture.md`](docs/architecture.md).
 
 ## Commands
 
 ```
-npm install                     # once — Vue, Vite, Bootstrap, Leaflet, supabase-js
+npm install                     # once — Vue, Vite, Bootstrap, Leaflet, supabase-js, font
+npm test                        # Vitest, single run
+npm run build                   # production build into dist/
 npm run dev                     # start local dev → Vite dev server (open http://localhost:5173)
 Ctrl+C                          # STOP the dev server — press in the same terminal
 node scripts/seed-spots.mjs     # Overpass + playbook JSON → Supabase (offline, after schema)
@@ -55,8 +59,8 @@ npx vercel --prod               # deploy — auto-detects Vite: builds, serves d
 ```
 
 Full beginner walkthrough (start, stop, what breaks when): [`docs/setup.md`](docs/setup.md) §4.
-No lint, no test runner. Verification is the
-[manual checklist](docs/manual-test-checklist.md), run before every deploy.
+No linter. `npm test` runs Vitest on the pure helpers; CI runs tests + build on every push and PR.
+Real verification is the [manual checklist](docs/manual-test-checklist.md), run before every deploy.
 
 ## Documentation
 
@@ -72,11 +76,13 @@ every file, in reading order. Or use the [`docs/README.md`](docs/README.md) inde
 | Every Indonesian UI string | [`docs/ui-copy.md`](docs/ui-copy.md) |
 | Local setup | [`docs/setup.md`](docs/setup.md) |
 | Deployment + free tiers | [`docs/deployment.md`](docs/deployment.md) |
-| Owner operations (approve spots) | [`docs/owner-guide.md`](docs/owner-guide.md) |
+| Owner operations (approve spots, review page) | [`docs/owner-guide.md`](docs/owner-guide.md) |
 | Pre-deploy checklist | [`docs/manual-test-checklist.md`](docs/manual-test-checklist.md) |
+| Security review (2026-12-02) and what was fixed | [`docs/security-review-2026-12-02.md`](docs/security-review-2026-12-02.md) |
+| Roast, differentiation, improvement tasks, branching (proposal) | [`docs/improvement-plan.md`](docs/improvement-plan.md) |
 | Wave P prototype verification record | [`docs/prototype-verification.md`](docs/prototype-verification.md) |
 | Locked decisions + open questions | [`docs/decision-log.md`](docs/decision-log.md) |
-| Git branching strategy (proposal) | [`docs/branching-strategy.md`](docs/branching-strategy.md) |
+| Git branching strategy | [`docs/branching-strategy.md`](docs/branching-strategy.md) |
 | Plan / task list | [`tasks/plan.md`](tasks/plan.md) · [`tasks/todo.md`](tasks/todo.md) |
 | OSM seeding research | [`docs/research-osm-seeding.md`](docs/research-osm-seeding.md) |
 | Mobile strategy + cost research | [`docs/research-mobile-strategy.md`](docs/research-mobile-strategy.md) |
@@ -88,17 +94,18 @@ code.
 ## Hard boundaries
 
 - Anon key only. **Never** put a Supabase `service_role` key in the frontend.
-- RLS stays on: anon reads `approved` rows only, inserts forced to `pending`, no anon
-  update/delete.
+- RLS stays on: anon reads `approved` rows only, inserts forced to `pending` (only the listed
+  columns), no anon update/delete. `admins` is closed to anon and authenticated.
+- The public client keeps no session; the owner page has its own client and storage key.
 - Never deploy with pending spots publicly visible.
-- No personal data (emails, phone numbers), no accounts, no photos, no reviews, no PWA/offline
-  in MVP.
+- No personal data from visitors (emails, phone numbers), no visitor accounts, no photos, no
+  reviews, no PWA/offline. The only login is the owner's.
 - Unknown data shows **`Belum ada info`** — never a guessed default.
 - OSM tiles are network-only (no bulk/pre-emptive caching); `© OpenStreetMap contributors`
   attribution is mandatory.
 
-Ask the owner before: schema changes, any dependency beyond Leaflet + supabase-js, auth, photos,
-hosting switch, instant-publish.
+Ask the owner before: schema changes, any new dependency, auth changes, photos, hosting switch,
+instant-publish.
 
 ## Design reference
 
@@ -109,6 +116,6 @@ hosting switch, instant-publish.
 ## Definition of done
 
 A public URL loads on a phone over mobile data · 100+ approved spots including the playbook spots
-· anyone can add a spot that lands `pending` and is not public · owner approves it in the Supabase
-dashboard and it appears · `Masih ada ✓` updates `last_verified_at` · UI is 100% Indonesian ·
+· anyone can add a spot that lands `pending` and is not public · owner approves it on `/tinjau.html` (or the Supabase
+dashboard) and it appears · `Masih ada ✓` updates `last_verified_at` · UI is 100% Indonesian ·
 manual checklist passes on a real phone · **the owner completes one real-trip dogfood session**.

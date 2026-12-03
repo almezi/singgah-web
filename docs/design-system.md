@@ -32,7 +32,7 @@ ships in v0.1 (OQ-5 decided at G1, 2026-11-09) — dark tokens in §6.
 }
 ```
 
-Font: **Plus Jakarta Sans** (400–800) via Google Fonts. Body ink `#12332C`, muted `#5A6E67`,
+Font: **Plus Jakarta Sans** (400–800) self-hosted through `@fontsource/plus-jakarta-sans` (no Google Fonts request). Body ink `#12332C`, muted `#5A6E67`,
 warm sand background `#F6F4EE`. Card / button radius **14–16px**.
 
 ## 2. Marker colors and glyphs

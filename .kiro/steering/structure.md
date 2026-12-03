@@ -4,12 +4,16 @@
 index.html            Vite entry
 src/main.js           createApp, Bootstrap imports, theme bootstrap
 src/App.vue           layout shell: two-pane desktop (>=992px), bottom sheet on mobile
-src/lib/              config.js (Supabase URL, anon key, TILE_URL) · supabase.js · spotView.js · toast.js
+src/lib/              config.js (Supabase URL, anon key, TILE_URL) · supabase.js · spotView.js · suggestionView.js · toast.js
 src/composables/      useSpots.js · useGeolocation.js
-src/components/       MapPane · SpotList · SpotDetail · AddSpotSheet · DarkModeToggle
+src/components/       MapPane · SpotList · SpotDetail · AddSpotSheet · SuggestChangeSheet · DarkModeToggle
+src/admin/            owner review page (api.js, AdminApp, LoginForm, 3 tabs), loaded by tinjau.html only
+tinjau.html           second Vite entry (owner review page)
+vercel.json           security headers (CSP etc.)
 src/assets/           bootstrap-custom.scss · main.css · icons.css
 scripts/              seed-spots.mjs (Node, outside the Vue app)
-supabase/             schema.sql · policies.sql · functions/bump_verified.sql · constraints.sql
+supabase/             schema · policies · constraints · functions/bump_verified · status-hidden · suggestions ·
+                      admin · spam-limits · hardening (run order in supabase/README.md)
 data/                 playbook-spots.json (researched data, do not rewrite casually)
 design/               mockups (approved look)
 prototype/            verified plain-JS prototype, keep untouched as design reference

@@ -58,8 +58,7 @@ reached across components — a lane touches only its own template.
 | `SUPABASE_ANON_KEY` | public anon key | **never** `service_role` |
 | `TILE_URL` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | the **only** tile URL in the repo |
 
-Values migrate from the owner's `js/config.js` in F2 (OQ-14: owner consents before the old file
-is deleted). A `.env.local` with `VITE_*` names may override them; `.env.local` is gitignored.
+The owner's values were migrated from the old `js/config.js` in F2 (file deleted 2026-11-24). A `.env.local` with `VITE_*` names may override them; `.env.local` is gitignored.
 No tile URL, project URL, or key may appear in any other file. Seed credentials live in an
 environment variable read by `scripts/seed-spots.mjs` and are never committed.
 

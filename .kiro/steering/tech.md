@@ -5,6 +5,8 @@
   Bootstrap Icons.
 - Leaflet 1.9 with `leaflet.markercluster`. Raster tiles via the single `TILE_URL` constant.
 - supabase-js v2 for the database. Anon key only.
+- `@fontsource/plus-jakarta-sans` (self-hosted font, no Google Fonts request).
+- `vercel.json` sets the security headers. Add any new external host (tiles, API) to its CSP.
 - Ask the owner before adding any other dependency, changing the schema, adding auth or photos,
   switching hosting, or enabling instant-publish.
 
@@ -29,4 +31,5 @@ Real verification is `docs/manual-test-checklist.md`.
 - Never deploy with pending spots publicly visible.
 - "Masih ada ✓" calls the `bump_verified(spot_id)` Postgres function, rate-limited to one bump
   per spot per hour. No anon UPDATE or DELETE policies.
+- The public Supabase client is stateless; the admin client has its own `storageKey`.
 - Sass deprecation warnings from Bootstrap are silenced in `vite.config.js`.
