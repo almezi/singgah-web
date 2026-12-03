@@ -154,6 +154,25 @@ insert into public.admins (user_id)
 Supabase still pauses free projects after **7 days of inactivity**. Keep the weekly reminder or
 scheduled query from section 2. Opening the review page counts as activity, but do not rely on it.
 
+### 8.10 Add a trusted reviewer (optional, v0.5.0)
+
+Reviewers do the same job as you on `/tinjau.html`: approve or reject spots, apply or dismiss
+suggestions, hide or restore spots. Only add people you know and trust.
+1. **Authentication** → **Users** → **Add user** → **Create new user**. Use their email, a strong
+   password and tick **Auto Confirm User**. Send the password to them privately.
+2. In the **SQL Editor**, run this with their email:
+
+```sql
+insert into public.admins (user_id)
+  select id from auth.users where email = 'reviewer@example.com';
+```
+
+3. `select * from public.admins;` should now show one more row.
+4. To remove a reviewer: `delete from public.admins where user_id = (select id from auth.users where email = 'reviewer@example.com');`
+
+There is no automatic approval. The `Dikonfirmasi N pengendara` line is only a hint for visitors,
+because one person can fake several devices.
+
 ### 8.9 Safety reminders for v0.2
 
 - Only your own login email is stored (in Supabase Auth). Visitors still give no personal data.

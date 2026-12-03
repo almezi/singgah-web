@@ -85,6 +85,20 @@ create table spots (
   `last_verified_at` on an approved row, rate-limited to one bump per spot per hour. Decided at
   gate G3, 2026-11-09 — see Open Question 1 (resolved).
 
+## v0.5.0 plan (approved by owner 2026-12-03, OQ-24): less owner work, no auto-approval
+
+- **Per-device confirmations.** The browser makes a random token (32 hex characters, in
+  `localStorage`, never personal data). `Masih ada ✓` sends it to `bump_verified(spot_id,
+  device_token)`. One device cannot confirm the same spot twice an hour; at most 30 confirmations
+  per spot per hour. The detail view shows `Dikonfirmasi N pengendara` (distinct devices, last 90
+  days) when N > 0. This is a display signal only. The token can be forged, so it never approves,
+  publishes or changes anything.
+- **Extra reviewers.** The owner may add 2 or 3 trusted people to `admins` (no code, see
+  `docs/owner-guide.md` §8.10).
+- **Not built, on purpose:** auto-approval of spots or suggestions (instant-publish). Revisit only
+  with real traffic and spam evidence.
+Details: `tasks/plan-v0.5.0.md`.
+
 ## v0.4.0 plan (approved by owner 2026-12-03, OQ-23): core experience
 
 No schema change, no new dependency, no CSP change.

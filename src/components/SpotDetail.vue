@@ -58,6 +58,11 @@ const notesValue = computed(() => isUnknown(props.spot.notes));
 // B4: garis verifikasi — 'Diverifikasi …' saat ada tanggal, 'Belum diverifikasi' saat kosong
 // (logika waktu relatif hidup di modul bersama src/lib/spotView.js)
 const verifyLine = computed(() => confirmedText(props.spot.last_verified_at));
+// v0.5.0: berapa perangkat berbeda yang pernah konfirmasi; kosong bila 0 (tidak dikarang)
+const deviceLine = computed(() => {
+  const n = props.spot.confirm_count;
+  return Number.isInteger(n) && n > 0 ? 'Dikonfirmasi ' + n + ' pengendara' : '';
+});
 
 // B5: Rute memakai koordinat milik baris ini sendiri (spot.lat / spot.lng)
 const routeUrl = computed(
@@ -139,6 +144,7 @@ const routeUrl = computed(
         <span>
           <span class="detail-label">Status spot</span>
           <span class="verify-line">{{ verifyLine }}</span>
+          <span v-if="deviceLine" class="verify-line">{{ deviceLine }}</span>
         </span>
       </div>
 

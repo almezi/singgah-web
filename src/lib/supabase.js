@@ -6,6 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config';
 import { SUGGEST_FIELDS } from './suggestionView';
+import { getDeviceToken } from './deviceToken';
 
 // createClient dibungkus try/catch: selama owner belum menempel URL asli di config.js,
 // aplikasi tetap jalan (UI tampil normal) — panggilan database baru melempar pesan jelas.
@@ -114,9 +115,26 @@ export async function insertSuggestion(spotId, changes) {
 
 // bumpVerified(spotId) — "Masih ada ✓": lewat fungsi Postgres bump_verified
 // (security definer, batas 1 bump per spot per jam — keputusan G3, 2026-11-09)
+// v0.5.0: ikut mengirim token acak perangkat → batas 1×/jam berlaku per perangkat per spot
 export async function bumpVerified(spotId) {
   assertClient();
-  const { data, error } = await supabase.rpc('bump_verified', { spot_id: spotId });
+  const { data, error } = await supabase.rpc('bump_verified', {
+    spot_id: spotId,
+    device_token: getDeviceToken(),
+  });
   if (error) throw error;
   return data;
+}
+
+// loadConfirmationCounts() — { spotId: jumlah perangkat berbeda yang pernah konfirmasi }.
+// Hanya tampilan tambahan: gagal (mis. SQL v0.5.0 belum dijalankan) → {} dan app tetap jalan.
+export async function loadConfirmationCounts() {
+  if (!supabase) return {};
+  try {
+    const { data, error } = await supabase.rpc('confirmation_counts');
+    if (error || !Array.isArray(data)) return {};
+    return Object.fromEntries(data.map((row) => [row.spot_id, row.devices]));
+  } catch {
+    return {};
+  }
 }
