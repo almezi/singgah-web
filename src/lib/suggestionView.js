@@ -2,7 +2,19 @@
 // Tanpa Vue, tanpa Supabase — mudah diuji (kontrak: docs/api-contract.md §8.2).
 
 // Satu-satunya field yang boleh disarankan pengunjung
-export const SUGGEST_FIELDS = ['water', 'hours', 'bike_parking', 'women_friendly', 'notes'];
+export const SUGGEST_FIELDS = [
+  'water',
+  'hours',
+  'bike_parking',
+  'women_friendly',
+  'notes',
+  'free_shower', // v0.3.0
+  'can_sleep',
+  'safe_at_night',
+];
+
+// Nilai `warning` yang sah (v0.3.0). Hanya ada di saran, bukan kolom spots.
+export const WARNING_VALUES = ['closed', 'locked_night', 'unsafe'];
 
 // Field teks bebas: string kosong di form = "belum ada info" (null)
 const TEXT_FIELDS = ['hours', 'notes'];

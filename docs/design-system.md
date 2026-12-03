@@ -124,7 +124,31 @@ Fix: `.submit{flex:0 0 auto;width:auto;min-width:190px;min-height:44px;padding:0
 centered on phone (`min-width:200px`, 65px side margins), right-aligned on desktop (~189×44).
 **Never reuse a `flex:1` button class outside a row container.** Keep ≥44px touch target.
 
-## 8. Related docs
+## 8. Owner review workspace (`/tinjau.html`)
+
+The owner page uses the same Singgah tokens, Plus Jakarta Sans, form controls, and semantic colors as
+the public app, but owns its layout in `src/admin/admin.css`. That stylesheet is imported only by
+`src/admin/main.js`, after the shared CSS, so the public entry does not receive owner-workspace rules.
+
+- One sticky utility header contains the Singgah mark, the single page heading `Panel pemilik`, and
+  `Keluar` when a signed-in session is present.
+- Loading, login, access-denied, error, and authenticated states all use the same focused surface.
+  The login stays compact and does not become a hero or split-screen treatment.
+- The three authenticated tabs have icons and text, a bordered active state, 44px targets, visible
+  focus, and horizontal scrolling on narrow screens. Their `tablist`, `tab`, and `tabpanel` roles and
+  relationships remain explicit.
+- Pending spots use one review-card column on small screens and two columns at `>= 992px`. Maps,
+  fields, confirmations, and actions stay inside each card. Trust fields stack until space permits.
+- Suggestions show warnings before a current-to-proposed comparison. Labels and arrows distinguish
+  `Saat ini` from `Saran`, so color is not the only signal.
+- `Semua spot` stacks search and editing on small screens. At `>= 992px`, it uses a 320px search rail
+  beside the editor. A selected result has text, an icon, a border, and a background change.
+- The page owns vertical scrolling and must have no horizontal overflow at 320px. Check light and
+  dark themes at 320px, 390px, 768px, 1024px, and 1440px.
+- Use thin borders and the existing soft shadow only on the main surface. Do not add gradients,
+  glass effects, decorative statistics, oversized welcome copy, or generic dashboard chrome.
+
+## 9. Related docs
 
 - `docs/ui-copy.md` — every Indonesian string
 - `docs/architecture.md` — file responsibilities

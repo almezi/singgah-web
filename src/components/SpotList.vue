@@ -9,22 +9,24 @@
 import { computed, ref, watch } from 'vue';
 import {
   SPOT_TYPES,
+  TRUST_FIELDS,
   TYPE_CHIPS,
   TYPE_GLYPHS,
   WATER_LABELS,
   isUnknown,
   relTime,
-  verifyText as verifyTextIso,
+  confirmedText,
 } from '../lib/spotView';
 
 const props = defineProps({
   spots: { type: Array, default: () => [] },
   query: { type: String, default: '' },
   type: { type: String, default: '' },
+  flags: { type: Array, default: () => [] }, // v0.3.0: nama kolom chip aktif
   pendingMine: { type: Array, default: () => [] },
   userPos: { type: Object, default: null },
 });
-const emit = defineEmits(['update:query', 'update:type', 'select']);
+const emit = defineEmits(['update:query', 'update:type', 'update:flags', 'select']);
 
 // Chip saringan dari modul kanonik: 'Semua' ('' = semua jenis) + lima jenis (spotView.js)
 const CHIPS = TYPE_CHIPS;
@@ -48,6 +50,14 @@ function glyph(spot) {
 function pickType(value) {
   const next = value !== '' && props.type === value ? '' : value;
   emit('update:type', next);
+}
+
+// v0.3.0: chip Mandi gratis / Boleh tidur / Aman malam — klik lagi untuk melepas
+function toggleFlag(key) {
+  const next = props.flags.includes(key)
+    ? props.flags.filter((k) => k !== key)
+    : [...props.flags, key];
+  emit('update:flags', next);
 }
 
 // B9: jarak haversine dari posisi pengguna — tanpa userPos → kosong (tidak pernah dikarang).
@@ -75,7 +85,7 @@ function hasVerification(spot) {
 
 // Pil verifikasi kartu (B1): hijau 'Diverifikasi …' saat ada tanggal, redup 'Belum diverifikasi'
 function verifyText(spot) {
-  return verifyTextIso(spot.last_verified_at);
+  return confirmedText(spot.last_verified_at);
 }
 
 // Teks mini-chip kartu: nilai kosong SELALU 'Belum ada info' lewat isUnknown()
@@ -126,6 +136,21 @@ watch([() => props.spots, () => props.query, () => props.type], () => {
         @click="pickType(chip.value)"
       >
         {{ chip.label }}
+      </button>
+    </div>
+
+    <!-- v0.3.0: chip tambahan, spot tampil hanya bila nilainya Ya -->
+    <div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Saring fasilitas">
+      <button
+        v-for="f in TRUST_FIELDS"
+        :key="f.key"
+        type="button"
+        class="chip"
+        :class="{ active: flags.includes(f.key) }"
+        :aria-pressed="flags.includes(f.key)"
+        @click="toggleFlag(f.key)"
+      >
+        {{ f.label }}
       </button>
     </div>
 

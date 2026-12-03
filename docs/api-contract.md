@@ -39,7 +39,7 @@ below (api functions, props/emits, `useSpots` state) only.
 | Component | Props (in) | Emits (out) | Job |
 |---|---|---|---|
 | `MapPane.vue` | `spots` (already filtered), `pinMode`, `selectedId` | `select(spotId)`, `pin-placed(lat, lng)` | Leaflet map, pins (selected pin is highlighted + map flies to it), geolocate button, pin-drop mode |
-| `SpotList.vue` | `spots` (filtered), `query`, `type`, `pendingMine`, `userPos` | `update:query`, `update:type`, `select(spotId)` | cards, search, chips, `Tinjauan saya` |
+| `SpotList.vue` | `spots` (filtered), `query`, `type`, `flags` (v0.3.0), `pendingMine`, `userPos` | `update:query`, `update:type`, `update:flags` (v0.3.0), `select(spotId)` | cards, search, chips, `Tinjauan saya` |
 | `SpotDetail.vue` | `spot` | `close`, `verify(spotId)` | detail fields, `Masih ada ✓`, `Rute` |
 | `AddSpotSheet.vue` | `active` (flow started), `pin` (`{lat,lng}` or `null`), `submitState` (`idle/pending/success/error`) | `cancel`, `submit(payload)` | banner, form, honest success state (success only after the write resolves) |
 | `DarkModeToggle.vue` | — | — | `data-bs-theme` + `localStorage` |
@@ -104,9 +104,11 @@ strings in Indonesian. No TypeScript in v0.1.
 ## 5. The frozen `SPOT` field contract
 
 Field names are **exactly** the `spots` table columns. Do not rename, do not add, do not drop.
+(v0.3.0 adds `free_shower`, `can_sleep`, `safe_at_night`: boolean / null, `null` = **belum ada info**, never guessed. Approved 2026-12-03, OQ-22.)
 
 ```text
 id, name, type, lat, lng, water, hours, bike_parking, women_friendly,
+free_shower, can_sleep, safe_at_night (v0.3.0),
 notes, status, source, last_verified_at, created_at
 ```
 
@@ -187,7 +189,7 @@ additive: sections 1–7 are unchanged. Same change process as §7: lanes report
 
 | Export | File | Shape | Does |
 |---|---|---|---|
-| `SUGGEST_FIELDS` | `src/lib/suggestionView.js` | `['water','hours','bike_parking','women_friendly','notes']` | the only fields a visitor may suggest |
+| `SUGGEST_FIELDS` | `src/lib/suggestionView.js` | `['water','hours','bike_parking','women_friendly','notes']`; v0.3.0 adds `'free_shower','can_sleep','safe_at_night'` (and `warning` as a separate suggestion field) | the only fields a visitor may suggest |
 | `changedFields(current, form)` | `src/lib/suggestionView.js` | `(SPOT, object) => object` | returns only keys of `SUGGEST_FIELDS` whose value in `form` differs from `current`. Returns `{}` if nothing differs. A value of `false` is a real change (e.g. `true → false`). A key missing from `form` is "no change". Never returns `undefined` values |
 | `insertSuggestion(spotId, changes)` | `src/lib/supabase.js` | `async (uuid, object) => void` | inserts into `spot_suggestions`. `changes` may hold the five `SUGGEST_FIELDS`, `gone` (boolean) and `comment` (string, max 300). Throws **before** any network call if `changes` has no field and `gone` is not `true`. Insert with **no `.select()`** (same reason as `insertPendingSpot`) |
 | `suggestChange(spotId, changes)` | `useSpots()` | `async (uuid, object) => void` | calls `insertSuggestion`; rethrows on failure so the UI never shows false success. Does **not** change `spots` or `filteredSpots` |

@@ -6,7 +6,15 @@
 
 <script setup>
 import { computed } from 'vue';
-import { SPOT_TYPES, TYPE_GLYPHS, WATER_LABELS, isUnknown, verifyText } from '../lib/spotView';
+import {
+  SPOT_TYPES,
+  TRUST_FIELDS,
+  TYPE_GLYPHS,
+  WATER_LABELS,
+  confirmedText,
+  isUnknown,
+  triLabel,
+} from '../lib/spotView';
 
 const props = defineProps({
   spot: { type: Object, default: null },
@@ -49,7 +57,7 @@ const notesValue = computed(() => isUnknown(props.spot.notes));
 
 // B4: garis verifikasi — 'Diverifikasi …' saat ada tanggal, 'Belum diverifikasi' saat kosong
 // (logika waktu relatif hidup di modul bersama src/lib/spotView.js)
-const verifyLine = computed(() => verifyText(props.spot.last_verified_at));
+const verifyLine = computed(() => confirmedText(props.spot.last_verified_at));
 
 // B5: Rute memakai koordinat milik baris ini sendiri (spot.lat / spot.lng)
 const routeUrl = computed(
@@ -106,6 +114,14 @@ const routeUrl = computed(
           <span class="detail-item__copy">
             <span class="detail-label">Ramah perempuan</span>
             <span :class="{ 'unknown-value': isBlank(spot.women_friendly) }">{{ womenValue }}</span>
+          </span>
+        </div>
+        <!-- v0.3.0: Mandi gratis / Boleh tidur / Aman malam, kosong = 'Belum ada info' -->
+        <div v-for="f in TRUST_FIELDS" :key="f.key" class="detail-item">
+          <span class="detail-item__icon"><i class="bi" :class="f.icon" aria-hidden="true"></i></span>
+          <span class="detail-item__copy">
+            <span class="detail-label">{{ f.label }}</span>
+            <span :class="{ 'unknown-value': isBlank(spot[f.key]) }">{{ triLabel(spot[f.key]) }}</span>
           </span>
         </div>
       </section>

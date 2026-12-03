@@ -10,7 +10,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import Offcanvas from 'bootstrap/js/dist/offcanvas'; // hanya komponen Offcanvas
-import { UNKNOWN_LABEL, WATER_LABELS } from '../lib/spotView';
+import TriStateField from './TriStateField.vue';
+import { UNKNOWN_LABEL, WARNING_LABELS, WATER_LABELS } from '../lib/spotView';
 import { changedFields } from '../lib/suggestionView';
 
 const props = defineProps({
@@ -24,6 +25,8 @@ const COMMENT_MAX = 300;
 
 // Opsi Air: kosong = 'Belum ada info' (tidak bisa disarankan; lihat toChanges)
 const WATER_OPTIONS = Object.entries(WATER_LABELS).map(([value, label]) => ({ value, label }));
+// v0.3.0: opsi Peringatan; kosong = 'Tidak ada peringatan'
+const WARNING_OPTIONS = Object.entries(WARNING_LABELS).map(([value, label]) => ({ value, label }));
 
 // State form — diisi dari prop spot oleh fillFromSpot()
 const form = reactive({
@@ -31,6 +34,10 @@ const form = reactive({
   hours: '',
   bike_parking: false,
   women_friendly: null, // true / false / null = 'Belum ada info'
+  free_shower: null, // v0.3.0, sama: null = tidak ada saran
+  can_sleep: null,
+  safe_at_night: null,
+  warning: '', // '' = tidak ada peringatan
   notes: '',
   gone: false,
   comment: '',
@@ -49,6 +56,10 @@ function fillFromSpot() {
   form.hours = s.hours ?? '';
   form.bike_parking = s.bike_parking === true;
   form.women_friendly = s.women_friendly ?? null;
+  form.free_shower = s.free_shower ?? null;
+  form.can_sleep = s.can_sleep ?? null;
+  form.safe_at_night = s.safe_at_night ?? null;
+  form.warning = '';
   form.notes = s.notes ?? '';
   form.gone = false;
   form.comment = '';
@@ -61,6 +72,9 @@ function formAsSpotValues() {
     hours: form.hours.trim() || null,
     bike_parking: form.bike_parking,
     women_friendly: form.women_friendly,
+    free_shower: form.free_shower,
+    can_sleep: form.can_sleep,
+    safe_at_night: form.safe_at_night,
     notes: form.notes.trim() || null,
   };
 }
@@ -79,13 +93,14 @@ const fieldChanges = computed(() => {
 
 // U3: tombol aktif hanya bila ada yang berbeda atau kotak 'sudah tidak ada' dicentang
 const canSubmit = computed(
-  () => Object.keys(fieldChanges.value).length > 0 || form.gone === true,
+  () => Object.keys(fieldChanges.value).length > 0 || form.gone === true || form.warning !== '',
 );
 
 function onSubmit() {
   if (!canSubmit.value || props.submitState === 'pending') return;
   const changes = { ...fieldChanges.value };
   if (form.gone) changes.gone = true;
+  if (form.warning) changes.warning = form.warning; // hanya ke halaman tinjau, tidak publik
   const comment = form.comment.trim();
   if (comment) changes.comment = comment;
   emit('submit', changes);
@@ -201,6 +216,10 @@ onBeforeUnmount(() => {
           </div>
         </fieldset>
 
+        <TriStateField v-model="form.free_shower" name="suggest-shower" label="Mandi gratis" />
+        <TriStateField v-model="form.can_sleep" name="suggest-sleep" label="Boleh tidur" />
+        <TriStateField v-model="form.safe_at_night" name="suggest-night" label="Aman malam" />
+
         <div class="mb-3">
           <label class="form-label" for="suggest-notes">Catatan</label>
           <textarea
@@ -211,6 +230,16 @@ onBeforeUnmount(() => {
             maxlength="300"
             placeholder="Contoh: izin dulu ke marbot sebelum istirahat"
           ></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="suggest-warning">Peringatan</label>
+          <select id="suggest-warning" v-model="form.warning" class="form-select">
+            <option value="">Tidak ada peringatan</option>
+            <option v-for="opt in WARNING_OPTIONS" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
         </div>
 
         <div class="form-check mb-3 suggest-gone">

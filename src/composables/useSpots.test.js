@@ -3,13 +3,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useSpots } from './useSpots';
 
-const { spots, query, type, filteredSpots } = useSpots();
+const { spots, query, type, flags, filteredSpots } = useSpots();
 
 beforeEach(() => {
   query.value = '';
   type.value = '';
+  flags.value = [];
   spots.value = [
-    { id: '1', name: 'Masjid Jogokariyan', type: 'masjid_besar' },
+    { id: '1', name: 'Masjid Jogokariyan', type: 'masjid_besar', can_sleep: true },
     { id: '2', name: 'Terminal Giwangan', type: 'terminal' },
     { id: '3', name: 'Musala Al-Ikhlas', type: 'musala' },
     { id: '4', name: null, type: 'spbu' },
@@ -34,6 +35,17 @@ describe('filteredSpots', () => {
   it('pencarian + jenis digabung', () => {
     type.value = 'terminal';
     query.value = 'masjid';
+    expect(filteredSpots.value).toHaveLength(0);
+  });
+
+  it('chip Boleh tidur hanya menampilkan spot yang true', () => {
+    flags.value = ['can_sleep'];
+    expect(filteredSpots.value.map((s) => s.id)).toEqual(['1']);
+  });
+
+  it('chip digabung dengan jenis', () => {
+    flags.value = ['can_sleep'];
+    type.value = 'terminal';
     expect(filteredSpots.value).toHaveLength(0);
   });
 

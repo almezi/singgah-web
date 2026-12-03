@@ -1,9 +1,4 @@
-<!--
-  src/admin/AdminApp.vue — kerangka halaman peninjau: gerbang login, tiga tab, tombol Keluar.
-  Hanya pemilik (terdaftar di tabel admins, dicek lewat isAdmin()) yang melihat tab.
-  Pengguna yang masuk tapi bukan admin hanya melihat pesan penolakan + Keluar.
--->
-
+<!-- src/admin/AdminApp.vue — kerangka aman untuk semua keadaan halaman peninjau pemilik. -->
 <script setup>
 import { onMounted, ref } from 'vue';
 import { getSession, isAdmin, signOut } from './api';
@@ -18,9 +13,9 @@ const activeTab = ref('baru');
 const errorText = ref('');
 
 const TABS = [
-  { id: 'baru', label: 'Spot baru' },
-  { id: 'saran', label: 'Saran perubahan' },
-  { id: 'semua', label: 'Semua spot' },
+  { id: 'baru', label: 'Spot baru', icon: 'bi-pin-map' },
+  { id: 'saran', label: 'Saran perubahan', icon: 'bi-arrow-left-right' },
+  { id: 'semua', label: 'Semua spot', icon: 'bi-search' },
 ];
 
 // Cek sesi, lalu cek apakah pengguna ini admin. Gagal dicek = tidak ada akses (aman).
@@ -54,45 +49,94 @@ onMounted(checkAccess);
 </script>
 
 <template>
-  <div class="container py-4" style="max-width: 860px">
-    <header class="d-flex align-items-center justify-content-between mb-3">
-      <h1 class="h4 m-0">Singgah · Tinjau</h1>
-      <button v-if="view === 'ready' || view === 'denied'" type="button" class="btn btn-outline-secondary btn-sm" @click="onSignOut">
+  <div class="admin-shell">
+    <header class="admin-header">
+      <div class="admin-brand">
+        <span class="admin-brand__mark" aria-hidden="true">
+          <i class="bi bi-geo-alt-fill"></i>
+        </span>
+        <div>
+          <p class="admin-brand__name">Singgah</p>
+          <h1 class="admin-brand__context">Panel pemilik</h1>
+        </div>
+      </div>
+
+      <button
+        v-if="view === 'ready' || view === 'denied'"
+        type="button"
+        class="btn btn-outline-secondary admin-sign-out"
+        @click="onSignOut"
+      >
+        <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
         Keluar
       </button>
     </header>
 
-    <p v-if="view === 'loading'" class="text-secondary">Memeriksa akses…</p>
+    <main class="admin-main">
+      <div v-if="view === 'loading'" class="admin-surface admin-surface--state">
+        <div class="admin-state" role="status">
+          <div class="admin-state__body">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            Memeriksa akses…
+          </div>
+        </div>
+      </div>
 
-    <div v-else-if="view === 'error'" class="alert alert-danger" role="alert">
-      {{ errorText }}
-      <button type="button" class="btn btn-sm btn-outline-danger ms-2" @click="checkAccess">Coba lagi</button>
-    </div>
+      <div v-else-if="view === 'error'" class="admin-surface admin-surface--state">
+        <div class="alert alert-danger mb-0" role="alert">
+          <div class="admin-alert-row">
+            <span>{{ errorText }}</span>
+            <button type="button" class="btn btn-outline-danger" @click="checkAccess">
+              Coba lagi
+            </button>
+          </div>
+        </div>
+      </div>
 
-    <LoginForm v-else-if="view === 'login'" @signed-in="checkAccess" />
+      <div v-else-if="view === 'login'" class="admin-surface admin-surface--state">
+        <LoginForm @signed-in="checkAccess" />
+      </div>
 
-    <div v-else-if="view === 'denied'" class="alert alert-warning" role="alert">
-      Akun ini tidak punya akses peninjau.
-    </div>
+      <div v-else-if="view === 'denied'" class="admin-surface admin-surface--state">
+        <div class="alert alert-warning mb-0" role="alert">
+          Akun ini tidak punya akses peninjau.
+        </div>
+      </div>
 
-    <template v-else>
-      <ul class="nav nav-tabs mb-3" role="tablist">
-        <li v-for="tab in TABS" :key="tab.id" class="nav-item" role="presentation">
-          <button
-            type="button"
-            class="nav-link"
-            :class="{ active: activeTab === tab.id }"
-            role="tab"
-            :aria-selected="activeTab === tab.id"
-            @click="activeTab = tab.id"
-          >
-            {{ tab.label }}
-          </button>
-        </li>
-      </ul>
-      <NewSpotsTab v-if="activeTab === 'baru'" />
-      <SuggestionsTab v-else-if="activeTab === 'saran'" />
-      <AllSpotsTab v-else />
-    </template>
+      <div v-else class="admin-surface admin-workspace">
+        <ul class="admin-tabs" role="tablist" aria-label="Bagian peninjauan">
+          <li v-for="tab in TABS" :key="tab.id" role="presentation">
+            <button
+              :id="'admin-tab-' + tab.id"
+              type="button"
+              class="admin-tab"
+              :aria-controls="'admin-panel-' + tab.id"
+              :aria-selected="activeTab === tab.id"
+              role="tab"
+              @click="activeTab = tab.id"
+            >
+              <i
+                class="bi me-2"
+                :class="[tab.icon, { 'admin-tab__active-icon': activeTab === tab.id }]"
+                aria-hidden="true"
+              ></i>
+              {{ tab.label }}
+            </button>
+          </li>
+        </ul>
+
+        <div
+          :id="'admin-panel-' + activeTab"
+          class="admin-tab-panel"
+          role="tabpanel"
+          :aria-labelledby="'admin-tab-' + activeTab"
+          tabindex="0"
+        >
+          <NewSpotsTab v-if="activeTab === 'baru'" />
+          <SuggestionsTab v-else-if="activeTab === 'saran'" />
+          <AllSpotsTab v-else />
+        </div>
+      </div>
+    </main>
   </div>
 </template>

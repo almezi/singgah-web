@@ -32,6 +32,12 @@ Run these after the five files above, in this order, one query each:
 at once. It cannot stop a determined attacker, only keep the queue from growing without bound;
 see the comment at the top of the file. Clear the queue on `/tinjau.html` to free slots.
 
+### v0.3.0 file (new fields: free shower, can sleep, safe at night, warning)
+
+Run `trust-fields.sql` **last**, after `hardening.sql`. It adds the new columns, widens the anon
+insert grant and replaces `apply_suggestion()`. Safe to re-run. If you ever re-run `admin.sql` or
+`hardening.sql`, run `trust-fields.sql` again afterwards.
+
 ## 2. How to approve a pending spot
 
 **Normal way (v0.2):** sign in at `/tinjau.html` → tab `Spot baru` → `Setujui` or `Tolak`.

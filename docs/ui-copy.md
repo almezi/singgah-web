@@ -29,6 +29,11 @@ Related honesty strings:
 | Never verified | `Belum diverifikasi` |
 | Verified some time ago | `Diverifikasi 3 hari lalu` / `Diverifikasi …` |
 | Recently verified pill | `✓ 2 jam lalu` |
+| v0.3.0 confirmed today | `Dikonfirmasi hari ini` |
+| v0.3.0 confirmed N days ago | `Dikonfirmasi 3 hari lalu` |
+| v0.3.0 new rows | `Mandi gratis` · `Boleh tidur` · `Aman malam` (values `Ya` / `Tidak` / `Belum ada info`) |
+| v0.3.0 filter chips | `Mandi gratis` · `Boleh tidur` · `Aman malam` |
+| v0.3.0 warning select label | `Peringatan` (options: `Tutup` · `Terkunci malam hari` · `Tidak aman`; default `Tidak ada peringatan`) |
 
 ## 2. Screen-by-screen catalog
 
@@ -155,7 +160,9 @@ tidak ada` is ticked.
 ### 7.2 Owner review page (`/tinjau.html`)
 | Element | Text |
 |---|---|
+| Workspace context | `Panel pemilik` |
 | Login heading | `Masuk pemilik` |
+| Login context | `Masuk untuk meninjau spot dan saran sebelum perubahan tampil di peta.` |
 | Login labels | `Email` · `Kata sandi` |
 | Login button | `Masuk` (while working: `Memproses…`) |
 | Wrong email or password | `Email atau kata sandi salah.` |
@@ -164,6 +171,13 @@ tidak ada` is ticked.
 | Sign out | `Keluar` |
 | Tab names | `Spot baru` · `Saran perubahan` · `Semua spot` |
 | Retry | `Coba lagi` |
+| Loading and search | `Memeriksa akses…` · `Memuat spot baru…` · `Memuat saran…` · `Mencari…` |
+| `Spot baru` context | `Periksa lokasi dan informasi kiriman sebelum spot tampil di peta.` |
+| `Saran perubahan` context | `Bandingkan informasi saat ini dengan saran pengunjung sebelum menerapkannya.` |
+| Suggestion comparison | `Saat ini` · `Saran` |
+| `Semua spot` context | `Cari spot untuk memperbarui informasi, menyembunyikan, atau memulihkannya.` |
+| Selected search result | `Dipilih` |
+| No selected search result | `Pilih spot dari hasil pencarian untuk mengubah informasinya.` |
 
 | Tab / context | Buttons and labels |
 |---|---|

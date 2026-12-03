@@ -33,6 +33,7 @@ function assertClient() {
 /*
  * Kontrak kolom SPOT yang beku (docs/api-contract.md §5) — jangan ubah nama maupun daftar:
  * id, name, type, lat, lng, water, hours, bike_parking, women_friendly,
+ * free_shower, can_sleep, safe_at_night (v0.3.0),
  * notes, status, source, last_verified_at, created_at
  */
 
@@ -89,15 +90,16 @@ export async function insertPendingSpot(payload) {
 }
 
 // insertSuggestion(spotId, changes) — "Sarankan perubahan": satu baris ke spot_suggestions.
-// `changes` boleh berisi lima SUGGEST_FIELDS, `gone` (boolean), `comment` (teks, maks 300).
+// `changes` boleh berisi SUGGEST_FIELDS, `warning` (closed/locked_night/unsafe), `gone` (boolean), `comment` (teks, maks 300).
 // Ditolak SEBELUM panggilan jaringan bila tidak ada field dan `gone` bukan true.
 // PENTING — TANPA .select(): sama seperti insertPendingSpot, anon tidak punya SELECT policy
 // di tabel ini, jadi meminta balikan baris akan membuat seluruh insert ditolak (42501).
-const SUGGESTION_KEYS = [...SUGGEST_FIELDS, 'gone', 'comment'];
+const SUGGESTION_KEYS = [...SUGGEST_FIELDS, 'gone', 'comment', 'warning'];
 
 export async function insertSuggestion(spotId, changes) {
   const input = changes || {};
-  const hasField = SUGGEST_FIELDS.some((key) => input[key] !== undefined);
+  const hasField =
+    SUGGEST_FIELDS.some((key) => input[key] !== undefined) || input.warning !== undefined;
   if (!hasField && input.gone !== true) {
     throw new Error('Tidak ada perubahan untuk dikirim.');
   }
