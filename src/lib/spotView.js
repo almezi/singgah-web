@@ -94,3 +94,25 @@ export const WARNING_LABELS = {
 export function matchesFlags(spot, flags) {
   return flags.every((key) => spot[key] === true);
 }
+
+// v0.4.0 (OQ-23): tombol "Butuh apa sekarang?". Hanya data yang diketahui yang cocok:
+// null / belum ada info TIDAK pernah dianggap cocok.
+export const NEEDS = [
+  { value: 'mandi', label: 'Mandi', icon: 'bi-water' },
+  { value: 'tidur', label: 'Tidur', icon: 'bi-moon-stars' },
+  { value: 'salat', label: 'Salat', icon: 'bi-bank' },
+  { value: 'air', label: 'Air', icon: 'bi-droplet' },
+];
+
+const NEED_TESTS = {
+  mandi: (s) => s.free_shower === true || s.water === 'kran_mandi',
+  tidur: (s) => s.can_sleep === true,
+  salat: (s) => s.type === 'masjid_besar' || s.type === 'musala',
+  air: (s) => ['kran_mandi', 'wudhu_only', 'air_isi'].includes(s.water),
+};
+
+// need = '' (atau nilai tak dikenal) berarti tanpa saringan
+export function matchesNeed(spot, need) {
+  const test = NEED_TESTS[need];
+  return test ? test(spot) : true;
+}

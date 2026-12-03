@@ -39,7 +39,7 @@ below (api functions, props/emits, `useSpots` state) only.
 | Component | Props (in) | Emits (out) | Job |
 |---|---|---|---|
 | `MapPane.vue` | `spots` (already filtered), `pinMode`, `selectedId` | `select(spotId)`, `pin-placed(lat, lng)` | Leaflet map, pins (selected pin is highlighted + map flies to it), geolocate button, pin-drop mode |
-| `SpotList.vue` | `spots` (filtered), `query`, `type`, `flags` (v0.3.0), `pendingMine`, `userPos` | `update:query`, `update:type`, `update:flags` (v0.3.0), `select(spotId)` | cards, search, chips, `Tinjauan saya` |
+| `SpotList.vue` | `spots` (filtered), `query`, `type`, `flags` (v0.3.0), `need`, `locating`, `routeAhead` (v0.4.0), `pendingMine`, `userPos` | `update:query`, `update:type`, `update:flags` (v0.3.0), `update:need`, `load-route(file)`, `clear-route` (v0.4.0), `select(spotId)` | cards, search, chips, `Tinjauan saya` |
 | `SpotDetail.vue` | `spot` | `close`, `verify(spotId)` | detail fields, `Masih ada ✓`, `Rute` |
 | `AddSpotSheet.vue` | `active` (flow started), `pin` (`{lat,lng}` or `null`), `submitState` (`idle/pending/success/error`) | `cancel`, `submit(payload)` | banner, form, honest success state (success only after the write resolves) |
 | `DarkModeToggle.vue` | — | — | `data-bs-theme` + `localStorage` |
@@ -184,6 +184,20 @@ additive: sections 1–7 are unchanged. Same change process as §7: lanes report
 | `src/admin/AllSpotsTab.vue` | R5 | Read only |
 | `src/App.vue`, `vite.config.js`, `tinjau.html`, `src/admin/main.js`, `src/admin/AdminApp.vue` | VI (integrator) | Read only |
 | `docs/data-model.md`, `ui-copy.md`, `owner-guide.md`, `manual-test-checklist.md`, `guided-tour.md` | W | Read only |
+
+### 8.6 v0.4.0 additions (OQ-23, planned)
+
+| Export | File | Shape | Does |
+|---|---|---|---|
+| `distanceKm(a, b)` | `src/lib/geo.js` | `({lat,lng}, {lat,lng}) => number` | straight-line distance in km (haversine). `SpotList.distanceText` will use it |
+| `parseGpx(text)` | `src/lib/geo.js` | `(string) => [{lat,lng}]` | reads the `lat`/`lon` attributes of `<trkpt>` (else `<rtept>`); skips invalid points; throws `Berkas GPX tidak bisa dibaca.` when fewer than 2 valid points; thins to at most 5000 points |
+| `distanceToRouteKm(point, route)` | `src/lib/geo.js` | `=> number` | shortest distance from a point to the route line |
+| `alongRouteKm(point, route)` | `src/lib/geo.js` | `=> number` | km from the route start to the nearest point on the line |
+| `spotsAlongRoute(spots, route, { fromKm, maxKm = 50, corridorKm = 3 })` | `src/lib/geo.js` | `=> [{ spot, alongKm, aheadKm }]` | spots in the corridor, `0 <= aheadKm <= maxKm`, in route order |
+| `sortByDistance(spots, pos)` | `src/lib/geo.js` | `=> spots[]` | nearest first; spots without valid coordinates last |
+| `matchesNeed(spot, need)` / `NEEDS` | `src/lib/spotView.js` | `=> boolean` / `[{value,label,icon}]` | start-panel rules from SPEC v0.4.0 |
+| `useRoute()` | `src/composables/useRoute.js` | `{ route, loadFile(file), clear() }` | shared state, memory only. `loadFile` returns true/false and shows the toast itself; files over 5 MB are refused before reading |
+| `useSpots().need` | `src/composables/useSpots.js` | `ref('' \| 'mandi' \| 'tidur' \| 'salat' \| 'air')` | start-panel filter, combined with the existing filters |
 
 ### 8.2 Public app signatures
 

@@ -255,6 +255,18 @@ Authenticated checks require the owner account; never put its credentials in thi
 - [ ] Tab through header, tabs, forms, confirmations, result buttons, and card actions. Every control
       has visible focus and a 44px target. Browser console has no errors or warnings.
 
+## I. v0.4.0 start panel and GPX route (use a real GPX, for example Yogya to Kebumen)
+
+- [ ] `Butuh apa sekarang?` shows 4 buttons. Tap `Salat`: location prompt, then the list is nearest first and the nearest spot opens
+- [ ] Tap the same button again: the filter clears. Refuse the location prompt: the list still filters and says `Lokasi belum tersedia, daftar tidak diurutkan dari jarak.`
+- [ ] A need with no match shows `Belum ada spot yang cocok di sekitar sini.`
+- [ ] `Muat rute GPX` with a valid file: the route is drawn and the map fits it; pins more than 3 km away are faded
+- [ ] The list title is `50 km berikutnya`, rows say `N km di depan`, order follows the route
+- [ ] Without location it says `Dihitung dari awal rute karena lokasi belum tersedia.`; after `Lokasi saya` the list moves to your position
+- [ ] A text file renamed to `.gpx` shows `Berkas GPX tidak bisa dibaca.`; a file over 5 MB shows `Berkas terlalu besar (maksimal 5 MB).`
+- [ ] `Hapus rute` restores the normal list and un-fades all pins; reload also clears the route
+- [ ] Network tab: loading a GPX makes no request (nothing is uploaded)
+
 ## Related docs
 
 - `docs/deployment.md` — deploy steps and free-tier notes

@@ -85,6 +85,24 @@ create table spots (
   `last_verified_at` on an approved row, rate-limited to one bump per spot per hour. Decided at
   gate G3, 2026-11-09 — see Open Question 1 (resolved).
 
+## v0.4.0 plan (approved by owner 2026-12-03, OQ-23): core experience
+
+No schema change, no new dependency, no CSP change.
+- **Start panel `Butuh apa sekarang?`** at the top of the list (not a separate page). Four buttons,
+  each matching only known data (`null` never matches): `Mandi` = `free_shower` true OR `water`
+  `kran_mandi`; `Tidur` = `can_sleep` true; `Salat` = type `masjid_besar` or `musala`; `Air` =
+  `water` is `kran_mandi`, `wudhu_only` or `air_isi`. A tap asks for the location, sorts the
+  matches nearest first (straight line) and opens the nearest. Without a location the matches
+  show unsorted with a message.
+- **GPX route overlay.** The rider picks a `.gpx` file, read in the browser (`File.text()`,
+  only the `lat`/`lon` numbers of `<trkpt>`/`<rtept>` are read, no upload, max 5 MB, thinned to about 5000 points). Spots within 3 km of the line
+  stay normal, the others are dimmed (never hidden). The route lives in memory only; a reload
+  clears it.
+- **`50 km berikutnya`.** With a route loaded: spots within 3 km of the line, ahead of the
+  rider's position along the route, up to 50 km, in route order. Without a location it counts
+  from the start of the route and says so.
+Details: `tasks/plan-v0.4.0.md`.
+
 ## v0.3.0 plan (approved by owner 2026-12-03, OQ-22): more useful data
 
 New nullable boolean columns on `spots`: `free_shower`, `can_sleep`, `safe_at_night`

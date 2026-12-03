@@ -7,7 +7,9 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { distanceKm } from '../lib/geo';
 import {
+  NEEDS,
   SPOT_TYPES,
   TRUST_FIELDS,
   TYPE_CHIPS,
@@ -25,8 +27,19 @@ const props = defineProps({
   flags: { type: Array, default: () => [] }, // v0.3.0: nama kolom chip aktif
   pendingMine: { type: Array, default: () => [] },
   userPos: { type: Object, default: null },
+  need: { type: String, default: '' }, // v0.4.0: tombol 'Butuh apa sekarang?'
+  locating: { type: Boolean, default: false },
+  routeAhead: { type: Object, default: null }, // v0.4.0: id spot → km di depan; null = tanpa rute
 });
-const emit = defineEmits(['update:query', 'update:type', 'update:flags', 'select']);
+const emit = defineEmits([
+  'update:query',
+  'update:type',
+  'update:flags',
+  'update:need',
+  'load-route',
+  'clear-route',
+  'select',
+]);
 
 // Chip saringan dari modul kanonik: 'Semua' ('' = semua jenis) + lima jenis (spotView.js)
 const CHIPS = TYPE_CHIPS;
@@ -60,21 +73,35 @@ function toggleFlag(key) {
   emit('update:flags', next);
 }
 
-// B9: jarak haversine dari posisi pengguna — tanpa userPos → kosong (tidak pernah dikarang).
 // Format Indonesia: '320 m' atau '1,2 km' (koma desimal, docs/ui-copy.md §2)
-function distanceText(spot) {
-  if (!props.userPos) return '';
-  const rad = Math.PI / 180;
-  const dLat = (spot.lat - props.userPos.lat) * rad;
-  const dLng = (spot.lng - props.userPos.lng) * rad;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(props.userPos.lat * rad) * Math.cos(spot.lat * rad) * Math.sin(dLng / 2) ** 2;
-  const km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  if (!Number.isFinite(km)) return '';
+function formatKm(km) {
   return km < 1
     ? Math.round(km * 1000) + ' m'
     : km.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' km';
+}
+
+// B9: jarak dari posisi pengguna — tanpa userPos → kosong (tidak pernah dikarang).
+function distanceText(spot) {
+  if (!props.userPos) return '';
+  const km = distanceKm(props.userPos, spot);
+  return Number.isFinite(km) ? formatKm(km) : '';
+}
+
+// v0.4.0: teks di kartu saat rute dimuat ('12 km di depan'); kosong bila tanpa rute
+function aheadText(spot) {
+  const km = props.routeAhead ? props.routeAhead[spot.id] : undefined;
+  return Number.isFinite(km) ? formatKm(km) + ' di depan' : '';
+}
+
+// v0.4.0: tombol kebutuhan — ketuk lagi untuk melepas. Pemilihan berkas GPX hanya dipancarkan.
+function pickNeed(value) {
+  emit('update:need', props.need === value ? '' : value);
+}
+const fileEl = ref(null);
+function onFile(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = ''; // berkas yang sama boleh dipilih lagi
+  if (file) emit('load-route', file);
 }
 
 // Waktu relatif verifikasi ('baru saja' · '2 jam lalu' · '3 hari lalu') hidup di
@@ -124,6 +151,29 @@ watch([() => props.spots, () => props.query, () => props.type], () => {
       />
     </div>
 
+    <!-- v0.4.0: 'Butuh apa sekarang?' — ketuk satu kebutuhan, daftar jadi terdekat dulu -->
+    <section class="need-panel" aria-labelledby="need-title">
+      <h2 id="need-title" class="need-title">Butuh apa sekarang?</h2>
+      <div class="need-grid">
+        <button
+          v-for="n in NEEDS"
+          :key="n.value"
+          type="button"
+          class="need-btn"
+          :class="{ active: need === n.value }"
+          :aria-pressed="need === n.value"
+          :disabled="locating"
+          @click="pickNeed(n.value)"
+        >
+          <i class="bi" :class="n.icon" aria-hidden="true"></i>{{ n.label }}
+        </button>
+      </div>
+      <p v-if="locating" class="need-note" role="status">Mencari lokasi…</p>
+      <p v-else-if="need && !userPos" class="need-note" role="status">
+        Lokasi belum tersedia, daftar tidak diurutkan dari jarak.
+      </p>
+    </section>
+
     <!-- Chip jenis (B2): filter bersama dengan peta lewat state useSpots -->
     <div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Saring jenis spot">
       <button
@@ -154,6 +204,30 @@ watch([() => props.spots, () => props.query, () => props.type], () => {
       </button>
     </div>
 
+    <!-- v0.4.0: rute GPX dibaca di browser (tanpa unggah). Dengan rute, daftar = 50 km berikutnya. -->
+    <div class="route-bar">
+      <input
+        ref="fileEl"
+        type="file"
+        class="visually-hidden"
+        accept=".gpx,application/gpx+xml,application/xml,text/xml"
+        tabindex="-1"
+        aria-hidden="true"
+        @change="onFile"
+      />
+      <h2 v-if="routeAhead" class="route-title">50 km berikutnya</h2>
+      <button v-if="!routeAhead" type="button" class="chip" @click="fileEl.click()">
+        <i class="bi bi-signpost-split me-1" aria-hidden="true"></i>Muat rute GPX
+      </button>
+      <button v-else type="button" class="chip" @click="emit('clear-route')">
+        <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Hapus rute
+      </button>
+    </div>
+    <p v-if="routeAhead" class="need-note">Pin pudar = lebih dari 3 km dari rute</p>
+    <p v-if="routeAhead && !userPos" class="need-note" role="status">
+      Dihitung dari awal rute karena lokasi belum tersedia.
+    </p>
+
     <div class="list-summary">
       <p class="list-count" aria-live="polite">{{ spots.length.toLocaleString('id-ID') }} spot</p>
       <span class="list-summary__line" aria-hidden="true"></span>
@@ -175,7 +249,8 @@ watch([() => props.spots, () => props.query, () => props.type], () => {
         <span class="spot-card__body">
           <span class="spot-card__title-row">
             <span class="spot-name">{{ spot.name }}</span>
-            <span v-if="distanceText(spot)" class="spot-distance">{{ distanceText(spot) }}</span>
+            <span v-if="aheadText(spot)" class="spot-distance">{{ aheadText(spot) }}</span>
+            <span v-else-if="distanceText(spot)" class="spot-distance">{{ distanceText(spot) }}</span>
           </span>
           <span class="spot-meta">{{ typeLabel(spot) }}</span>
           <span class="spot-facts">
@@ -213,7 +288,9 @@ watch([() => props.spots, () => props.query, () => props.type], () => {
 
       <p v-if="!spots.length" class="empty-line py-3">
         <i class="bi bi-map" aria-hidden="true"></i>
-        Tidak ada spot yang cocok. Coba kata lain atau pilih Semua.
+        <template v-if="routeAhead">Tidak ada spot di jalur 50 km ke depan.</template>
+        <template v-else-if="need">Belum ada spot yang cocok di sekitar sini.</template>
+        <template v-else>Tidak ada spot yang cocok. Coba kata lain atau pilih Semua.</template>
       </p>
     </div>
 
@@ -306,6 +383,23 @@ watch([() => props.spots, () => props.query, () => props.type], () => {
 .chip.active { background: var(--sg-primary); border-color: var(--sg-primary); color: var(--sg-on-primary); }
 
 .list-count { font-size: 0.78rem; color: var(--sg-ink2); }
+
+/* v0.4.0: 'Butuh apa sekarang?' — empat tombol sejajar, target sentuh 44px */
+.need-panel { margin: 10px 0 6px; }
+.need-title { margin: 0 0 8px; font-size: 0.82rem; font-weight: 750; color: var(--sg-ink); }
+.need-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.need-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 56px; padding: 6px 4px; font-size: 0.8rem; font-weight: 650; cursor: pointer;
+  color: var(--sg-ink); background: var(--sg-surface); border: 1px solid var(--sg-line); border-radius: 14px;
+}
+.need-btn .bi { font-size: 1.15rem; }
+.need-btn:hover { background: var(--sg-surface-2); }
+.need-btn.active { background: var(--sg-primary); border-color: var(--sg-primary); color: var(--sg-on-primary); }
+.need-btn:disabled { opacity: 0.6; cursor: progress; }
+.need-note { margin: 8px 0 0; font-size: 0.78rem; color: var(--sg-ink2); }
+.route-bar { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
+.route-title { margin: 0 auto 0 0; font-size: 0.95rem; font-weight: 750; color: var(--sg-ink); }
 
 /* Kartu spot */
 .spot-card {
