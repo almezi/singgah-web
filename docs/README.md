@@ -22,6 +22,7 @@ one-paragraph description of every file lives in `docs/guided-tour.md`.*
 | See locked decisions, open questions, contradictions | `decision-log.md` |
 | Why there is no React / React Native conversion | `decision-log.md` §F |
 | Choose a git branching strategy | `branching-strategy.md` |
+| See the roast, how Singgah differs from similar apps, the improvement tasks and the branching for them | `improvement-plan.md` |
 | Read one paragraph about every file | `guided-tour.md` |
 | Understand where the seed data comes from | `research-osm-seeding.md` |
 | Read the owner-researched trip playbook (source of the playbook spots) | `research-playbook-source.md` |
@@ -39,14 +40,11 @@ one-paragraph description of every file lives in `docs/guided-tour.md`.*
 
 ## Status
 
-**Planning approved / Wave P done.** `tasks/plan.md` and `tasks/todo.md` were **approved
-2026-11-09 (gate G1)**; OQ-2 (plain fetch — amended 2026-11-14, OQ-15) and OQ-13 (branching) were
-decided the same day.
-`prototype/index.html` was built on `build/mvp` and **verified 2026-11-10** — all 8 "Done when"
-items pass, zero console errors (`prototype-verification.md`). **Wave 0 (F1–F6) is unblocked
-2026-11-14 (OQ-14)** — Supabase created, URL + anon key with the owner; the Vercel account is
-deferred to before deploy. **Same day (OQ-15): the stack switched to Vue 3 + Vite** — the docs
-describe the Vue architecture now. D1 also needs the playbook file (OQ-6).
+**v0.2 code merged, not deployed (2026-12-03).** v0.1 (Waves P, 0–4) is built. PR #3 added
+"Sarankan perubahan", the owner review page `/tinjau.html`, spam limits and security hardening.
+Next is **Phase 0 — Clean up and launch** (`tasks/todo.md`, `improvement-plan.md` §3), ending in
+the first deploy and tag `v0.2.0`. History: G1 approved 2026-11-09, Wave P verified 2026-11-10
+(`prototype-verification.md`), stack switched to Vue 3 + Vite 2026-11-14 (OQ-15).
 The work is gated: Specify → Plan → Tasks → Implement.
 
 When a decision changes: **`SPEC-singgah.md` first**, then the affected docs, then code.

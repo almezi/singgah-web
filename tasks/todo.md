@@ -7,12 +7,41 @@ OQ-2 and OQ-13 on 2026-11-09. On **2026-11-14 the owner decided (OQ-15) to switc
 from plain HTML/JS to Vue 3 + Vite** (reason: learning Vue for their career; no app code existed,
 so only documents changed) **and approved this revised list the same day — Wave 0 may launch.**
 
+## Current status (2026-12-03)
+
+- **v0.1 (Waves P, 0–4) is built.** Lanes F, A, B, C, D, E, T and I are done in code; see
+  `docs/build-reference.md` §2. Prototype verification: `docs/prototype-verification.md`.
+- **v0.2 code is merged into `main`** (PR #3, 2026-12-03): "Sarankan perubahan", the owner review
+  page `/tinjau.html`, spam limits and security hardening. Lanes V0, S, H, L, U, R, W and VI are
+  done in code. ⚠ This came before v0.1 was deployed, so gate **VG1 was skipped** (recorded in
+  `docs/decision-log.md`, OQ-19). VG2 and the owner steps VP1–VP5 are now part of Phase 0 below.
+- **Not deployed yet.** No release tag exists. The next work is **Phase 0 — Clean up and launch**
+  (target tag `v0.2.0`), from `docs/improvement-plan.md` §3.
+
+## Phase 0 — Clean up and launch (target `v0.2.0`)
+
+| ID | Task | Status |
+|---|---|---|
+| L1 | Remove `.idea/` from git, add it to `.gitignore` | ✅ done 2026-12-03 (`6f77109`) |
+| L2 | Update `tasks/todo.md` and the docs to match what is built | ✅ done 2026-12-03 |
+| L3 | Merge PR #3 | ✅ merged 2026-12-03 — most items in the PR test plan are still unchecked; they move to L5 and L7 |
+| L4 | Check `spots_status_check` is the only status CHECK on `spots` | ⬜ owner, SQL editor |
+| L5 | Back up `spots` (VG2), run `status-hidden.sql` → `suggestions.sql` → `admin.sql` → `spam-limits.sql` → `hardening.sql`, switch sign-ups off, MFA on, add yourself to `admins` (VP1–VP3) | ⬜ owner, Supabase dashboard |
+| L6 | `node scripts/seed-spots.mjs --dry-run`, then the real seed only if the table is empty | 🟡 dry run started 2026-12-03 (Overpass had some HTTP 502 retries). Real seed waits for the owner |
+| L7 | `docs/manual-test-checklist.md` on a real phone over mobile data, including the v0.2 checks (VP4) | ⬜ owner |
+| L8 | Vercel account, `npx vercel --prod`, tag `v0.2.0` (P0, P1, VP5) | ⬜ owner approves the deploy |
+| L9 | Weekly heartbeat (GitHub Actions cron with a real query) | ⬜ |
+| L10 | Pick a tile provider; update `TILE_URL`, the CSP in `vercel.json` and the attribution | ⬜ owner picks the provider (MapTiler suggested) |
+
+After Phase 0: P2–P5 below (approve one spot, check `Masih ada ✓`, 100+ approved spots, one real
+trip), then Phase 1 of `docs/improvement-plan.md`.
+
+## History
+
 **Wave P — DONE and VERIFIED 2026-11-10.** `prototype/index.html` is committed on `build/mvp`
 (`6a32249`) and passes all 8 "Done when" items with zero console errors. Record:
-`docs/prototype-verification.md`. The prototype is **plain JS on purpose and stays untouched** —
-it is the approved design reference. **Wave 0 (F1–F6) is the next step.** Supabase is created
-(OQ-14); the Vercel account is deferred to before deploy. D1 additionally needs the playbook file
-(OQ-6).
+`docs/prototype-verification.md`. The prototype is **plain JS on purpose and stays untouched**.
+Waves 0–4 followed on `build/mvp` (merged in PR #1 and PR #2).
 
 **Sources of truth:** `docs/SPEC-singgah.md` (decisions 6 + 8, Tech Stack) · `AGENTS.md` ·
 `docs/PROTOTYPE-PROMPT-singgah.md` · `docs/MOCKUP-PROMPT-singgah.md` ·
@@ -87,7 +116,7 @@ P1–P5  deploy + owner dogfood
 | ID | Step | Done when |
 |---|---|---|
 | G1 | Approve this todo + `tasks/plan.md` | ✅ done 2026-11-09 — owner approved with the review fixes |
-| G2 | Create the Supabase project and the Vercel account | 🟡 **half done 2026-11-14** — Supabase created; URL + anon key with the owner (pasted into `js/config.js`, migrating into the Vue app in F2). **Vercel account open**, deferred to before deploy (OQ-14). Anon key only; **never** `service_role` in the frontend |
+| G2 | Create the Supabase project and the Vercel account | 🟡 **half done 2026-11-14** — Supabase created; URL + anon key now in `src/lib/config.js` (F2 done; `js/config.js` deleted 2026-11-24). **Vercel account open**, deferred to before deploy (OQ-14, Phase 0 L8). Anon key only; **never** `service_role` in the frontend |
 | G3 | Decide the verification write path | ✅ done 2026-11-09 — Postgres function `bump_verified(spot_id)` (`security definer`), 1 bump/spot/hour; recorded in `docs/SPEC-singgah.md` → Open Questions |
 | G4 | Decide the desktop layout | ✅ done 2026-11-09 — keep the always-on two-pane map; SPEC decision 5 unchanged |
 | G5 | Decide whether `prototype/index.html` is built before the real app | ✅ done 2026-11-09 — yes; Wave P runs before Wave 0 |
@@ -422,8 +451,8 @@ VP  owner: run SQL, create admin user, deploy, verify
 
 | ID | Step | Done when |
 |---|---|---|
-| VG1 | v0.1 deployed and one real trip done (P5) | v0.2 may start |
-| VG2 | Back up the Supabase project (export `spots`) before any schema change | Backup file saved |
+| VG1 | v0.1 deployed and one real trip done (P5) | v0.2 may start — ⚠ skipped: v0.2 was built and merged first (OQ-19) |
+| VG2 | Back up the Supabase project (export `spots`) before any schema change | Backup file saved — now Phase 0 L5 |
 
 ## V0 — Contract freeze (1 agent, serial)
 

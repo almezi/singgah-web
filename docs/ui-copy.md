@@ -78,6 +78,8 @@ Related honesty strings:
 | Success body | `Spot kamu menunggu persetujuan.` (see Conflicts §4) |
 | Back to map | `Kembali ke peta` |
 | Verify toast | `Terima kasih! Verifikasi tercatat.` |
+| Verify toast, already confirmed in the last hour | `Spot ini sudah dikonfirmasi dalam 1 jam terakhir. Terima kasih!` |
+| Verify toast, real failure | `Gagal menyimpan verifikasi. Coba lagi nanti.` |
 | Geolocate failure toast | `Lokasi tidak tersedia.` |
 | Map attribution | `© OpenStreetMap contributors` (mandatory, the only English exception) |
 

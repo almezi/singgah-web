@@ -3,21 +3,23 @@
 ## What this repo is
 
 Singgah: a mobile-first web app where cyclists/backpackers in Indonesia find free wash & rest
-spots (masjid besar, musala, terminal, SPBU, rest areas). **Currently early Implement**: the repo
-holds the spec, handoff, approved design frames, the plan/task list (approved at gate G1,
-2026-11-09), the full documentation set, and a **clickable mock-data prototype**
-`prototype/index.html` — but no backend application code. **Wave P is done and verified
-2026-11-10** (`docs/prototype-verification.md`: all 8 "Done when" items pass, zero console
-errors). **Wave 0 (F1–F6) is unblocked as of 2026-11-14** (OQ-14): Supabase is created and the
-owner holds the URL + anon key. The **Vercel account** is deferred to before deploy (Wave 5).
-OQ-6 (playbook file) blocks D1 only. Do not write `supabase/` before Wave 3.
+spots (masjid besar, musala, terminal, SPBU, rest areas). **Status (2026-12-03): app v0.1 and v0.2
+are built, not yet deployed.** The Vue 3 + Vite app runs against a live Supabase project (map,
+list, detail, add-spot, "Masih ada ✓", dark mode). v0.2 adds "Sarankan perubahan" (visitor
+suggestions) and the owner review page `/tinjau.html` (email + password, `admins` table). v0.2 was merged
+into `main` with PR #3 (2026-12-03), before v0.1 was deployed (OQ-19). A security review (`docs/security-review-2026-12-02.md`)
+was done and its fixes are in: separate public/admin Supabase clients, spam limits, `vercel.json`
+security headers, `hardening.sql`, self-hosted font.
 
-**Stack changed 2026-11-14 (OQ-15): the app is now Vue 3 + Vite** (JavaScript, no TypeScript),
-with Bootstrap 5 + Icons, Leaflet 1.9 and supabase-js v2 as npm dependencies — amending the
-original "plain JS, no build step" decision with the owner's consent. The verified plain-JS
-prototype stays untouched as the design reference. The Supabase URL + anon key live in `src/lib/config.js`
-(the old placeholder `js/config.js` was deleted with the owner's consent, 2026-11-24). `tasks/todo.md` is rewritten around Vue lanes — read
-the new version before coding.
+Remaining before launch (Phase 0 in `tasks/todo.md`): run the SQL files in Supabase, run the real seed, pick a tile provider, create the Vercel
+account and deploy (P0–P1), run the manual checklist on a real phone, and tag `v0.2.0`. After that
+the next steps are in `docs/improvement-plan.md` (proposal, needs owner approval per task).
+
+**Stack (OQ-15, 2026-11-14): Vue 3 + Vite** (JavaScript, no TypeScript), with Bootstrap 5 + Icons,
+Leaflet 1.9, supabase-js v2 and the self-hosted font `@fontsource/plus-jakarta-sans` as npm
+dependencies. The verified plain-JS prototype (`prototype/index.html`) stays untouched as the
+design reference. The Supabase URL + anon key live in `src/lib/config.js`. The old `js/config.js`
+was deleted (2026-11-24). `tasks/todo.md` is organised in Vue lanes.
 
 ## Read these first
 
@@ -30,9 +32,12 @@ the new version before coding.
   agents call these by name and never edit the owner lane's files.
 - `docs/decision-log.md` — locked decisions, open questions, and known contradictions between
   the spec, the prompts and the approved design board. Do not resolve those silently.
-- `docs/branching-strategy.md` — adopted git workflow (OQ-13, 2026-11-09): one protected `main`,
-  one short-lived `build/mvp` for all waves, a tag per deploy. **Branch by phase, not by agent** —
+- `docs/branching-strategy.md` — git workflow (OQ-13, rewritten 2026-12-03): protected `main`, short-lived
+  branches (`build/<release>-<n>`, `feat/`, `fix/`, `chore/`, `spec/`) merged by PR, a tag per deploy. **Branch by phase, not by agent** —
   parallel agents share this working directory, so they commit to the same branch, different files.
+- `docs/security-review-2026-12-02.md` — security findings and what was fixed. Read it before
+  touching auth, RLS, grants, CSP or the Supabase clients.
+- `docs/improvement-plan.md` — post-launch roadmap, task list and branching for it (proposal).
 - `docs/prototype-verification.md` — Wave P sign-off (verified 2026-11-10). Read it before
   changing `prototype/index.html`, so a verified flow is not silently regressed.
 
@@ -47,12 +52,15 @@ the new version before coding.
 ## Locked decisions (from the spec — do not relitigate silently)
 
 - **Vue 3 + Vite (JavaScript, no TypeScript)** with **Bootstrap 5 + Bootstrap Icons, Leaflet 1.9
-  and supabase-js v2 as npm dependencies** (amended 2026-11-14, OQ-15 — was "plain HTML/JS via
-  CDN, no build step"). No other dependencies without asking the owner.
+  (+ markercluster), supabase-js v2 and `@fontsource/plus-jakarta-sans` as npm dependencies**
+  (OQ-15, 2026-11-14; font added 2026-12-03 with the owner's consent). No other dependencies
+  without asking the owner.
 - Launch area: Yogya city + Jakarta→Yogya corridor only.
-- Open add-spot flow, no login. User submissions land `status='pending'`; only the owner
-  approves, via the Supabase dashboard. Only `approved` rows are publicly readable.
-- No photos, no accounts, no reviews, no PWA/offline in MVP — all parked on purpose.
+- Open add-spot flow, no login for visitors. User submissions land `status='pending'`; only the
+  owner approves, on `/tinjau.html` (v0.2; the Supabase dashboard still works as a fallback).
+  Only `approved` rows are publicly readable. `hidden` rows are not public either.
+- No photos, no visitor accounts, no reviews, no PWA/offline — all parked on purpose. The only
+  login is the owner's, on `/tinjau.html`.
 - Unknown data shows as "belum ada info" — never invent defaults.
 
 ## Commands
@@ -70,7 +78,7 @@ Deploy:              npx vercel --prod               # auto-detects Vite: builds
 build on every push and PR. No linter. Real verification = manual checklist in
 `docs/manual-test-checklist.md` (run before every deploy) + owner dogfooding on a real trip.
 
-## Planned layout (from the spec)
+## Layout
 
 ```
 index.html          Vite entry (one root div + module script)
@@ -78,7 +86,12 @@ src/main.js         createApp + Bootstrap imports + theme bootstrap
 src/App.vue         layout shell: two-pane desktop, bottom sheet mobile
 src/lib/            config.js (URL + anon key + TILE_URL) · supabase.js (client + 3 API functions)
 src/composables/    useSpots.js · useGeolocation.js
-src/components/     MapPane.vue · SpotList.vue · SpotDetail.vue · AddSpotSheet.vue · DarkModeToggle.vue
+src/components/     MapPane.vue · SpotList.vue · SpotDetail.vue · AddSpotSheet.vue · SuggestChangeSheet.vue · DarkModeToggle.vue
+src/admin/          owner review page code (api.js is its own Supabase client) — loaded only by tinjau.html
+tinjau.html         second Vite entry: the owner review page
+vercel.json         security headers (CSP, frame-ancestors, nosniff, referrer policy)
+supabase/           schema · policies · constraints · functions/bump_verified · status-hidden · suggestions ·
+                    admin · spam-limits · hardening (run order: supabase/README.md)
 scripts/            seed-spots.mjs
 data/               playbook-spots.json (real researched spots — research data, do not rewrite casually)
 design/             singgah-mockup.html (UI mockup reference — approved look, tokens, palettes)
@@ -98,7 +111,12 @@ README.md           project entry point + documentation index
   must stay enabled (anon: read approved + insert pending; no anon update/delete).
 - **Never** collect personal data (emails, phone numbers).
 - **Never** deploy with pending spots publicly visible.
-- Ask the owner before: schema changes, any dependency beyond Leaflet + supabase-js, auth,
+- The public client (`src/lib/supabase.js`) is stateless (`persistSession:false`). The admin client
+  (`src/admin/api.js`) uses its own storage key `singgah-admin-auth`. Never share a client or
+  session between them.
+- Anon may insert only the listed `spots` columns (`hardening.sql`); `admins` is closed to anon
+  and authenticated. Keep `vercel.json` CSP in step with any new external host (tiles, fonts).
+- Ask the owner before: schema changes, any dependency beyond the locked list above, auth changes,
   photos, hosting switch, instant-publish.
 - Verify write path (decided at G3, 2026-11-09): "Masih ada ✓" calls the `bump_verified(spot_id)`
   Postgres function (`security definer`) — updates only `last_verified_at`, rate-limited to one

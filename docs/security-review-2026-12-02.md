@@ -3,7 +3,7 @@
 Scope: the whole app (Vue client, admin page, `supabase/*.sql`, build config, CI).
 Method: read the code and SQL, ran `npm test` (19 pass) and `npm audit` (0 vulnerabilities).
 Not done: no test against the live Supabase project, so database findings come from reading the SQL.
-Status: review only. No code was changed because of this review.
+Status: review. Fixes landed 2026-12-02 and 2026-12-03 (see "Resolution status" at the end).
 
 ## Verdict
 
@@ -82,3 +82,16 @@ The security basics are solid. There are no blocking issues for a small launch. 
 4. Add the column grant (#5). Decide on #2.
 
 Before changing function signatures or component props, check `docs/api-contract.md`.
+
+## Resolution status (2026-12-03)
+
+| # | Status | Where |
+|---|---|---|
+| 1 | Fixed | `src/lib/supabase.js` (stateless), `src/admin/api.js` (`storageKey`) |
+| 2 | Partly fixed | `supabase/spam-limits.sql` caps the queues. The per-spot cap can still be abused. Rate limiting in front of the API is not done. |
+| 3 | Fixed in code | `vercel.json`. Check the console for CSP errors after the first deploy. |
+| 4 | Partly fixed | `supabase/hardening.sql` revokes `admins`. Sign-ups off and MFA are dashboard steps for the owner. |
+| 5 | Fixed in code | `supabase/hardening.sql` column grant |
+| 6 | Mostly fixed | Font self-hosted, `pendingMine` validated, CI permissions set, `status-hidden.sql` drops by name. Open: tile provider, per-person verify. |
+
+The SQL files take effect only after they are run in Supabase (`supabase/README.md`).

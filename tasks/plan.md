@@ -10,6 +10,8 @@ G3/G4/G5, OQ-2 (plain fetch) and OQ-13 (branching) were answered the same day. *
 done; the Vercel account is deferred to before deploy. **Same day (OQ-15): the owner switched the
 stack to Vue 3 + Vite** — SPEC, AGENTS, plan, todo and the affected docs are rewritten; the owner
 approved the revised `tasks/todo.md` the same day, so Wave 0 may launch.
+**Status 2026-12-03:** v0.1 and v0.2 are built and merged; deploy is Phase 0 in `tasks/todo.md`.
+The post-launch roadmap is a proposal in `docs/improvement-plan.md`.
 OQ-6 (playbook file) blocks step D1 only. `AGENTS.md` gates the work:
 **Specify → Plan → Tasks → Implement**, with owner review between phases.
 

@@ -21,10 +21,16 @@ Jakarta→Yogya corridor. It is a Vue 3 single-page app built by Vite that talks
 Supabase Postgres table protected by Row Level Security; there is no backend code of our own.
 Phones get a full-screen map with a draggable bottom sheet; desktops (≥992px) get the same DOM
 as a static sidebar plus map. Anyone can add a spot (it lands `pending`); only the owner approves
-it, in the Supabase dashboard. The UI is 100% Indonesian and unknown data always reads
+it, on `/tinjau.html` (or the Supabase dashboard). The UI is 100% Indonesian and unknown data always reads
 `Belum ada info` — never a guess.
 
-## 2. Where the build stands (2026-11-15)
+## 2. Where the build stands (2026-12-03)
+
+**v0.2 merged (PR #3, 2026-12-03):** "Sarankan perubahan", owner review page `/tinjau.html`,
+spam limits, `vercel.json` security headers, `hardening.sql`, self-hosted font. Not deployed.
+The open items below are now **Phase 0** in `tasks/todo.md` (target tag `v0.2.0`).
+
+History as of 2026-11-15:
 
 **Done:** Wave P prototype (verified 2026-11-10, `prototype-verification.md`) · Wave 0 Vue
 scaffold + frozen contract (F1–F6) · Wave 1 map + list/detail · Wave 2 add flow + seed script ·
@@ -196,7 +202,7 @@ component is a bug incubator (the 2026-11-15 review removed exactly this).
 | anon | `INSERT` | allowed, forced to `status='pending'`, `source='user'` |
 | anon | `UPDATE` / `DELETE` | **forbidden — no policy exists** |
 | anon | `EXECUTE bump_verified(spot_id)` | allowed — only touches `last_verified_at`, 1/spot/hour |
-| owner (dashboard) | all | approving pending rows is manual, there is no admin UI |
+| owner (`/tinjau.html` or dashboard) | all, via `is_admin()` policies | approving pending rows is manual; v0.2 review page |
 
 Rows come from three sources: `playbook` (seed, approved) · `osm` (seed, approved) · `user`
 (form, pending). Seed target: **≥ 100 approved spots** across Yogya + the corridor. Honesty
@@ -219,7 +225,7 @@ Attribution `© OpenStreetMap contributors` is mandatory (ODbL) and must stay vi
 | `--water` / `--violet` | `#0E7490` / `#9333EA` | SPBU / musala |
 | `--success` | `#15803D` | rest area, confirmations |
 
-Font: **Plus Jakarta Sans** 400–800 (Google Fonts, loaded in `index.html`). Card/button radius
+Font: **Plus Jakarta Sans** 400–800 (self-hosted via `@fontsource/plus-jakarta-sans`, imported in `src/main.js`). Card/button radius
 **14–16px**. Every soft-tinted text uses its darker `--*-ink` partner — all pairs ≥ 4.5:1.
 
 **Markers:** one color + one white glyph per type, never color alone: masjid `#0E7C66` (dome) ·

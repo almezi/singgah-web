@@ -237,6 +237,11 @@ function onVerify(spotId) {
   markVerified(spotId)
     .then(() => showToast('Terima kasih! Verifikasi tercatat.'))
     .catch((err) => {
+      // Batas 1×/jam bukan error: spot sudah dikonfirmasi orang lain (atau kamu) barusan.
+      if (err.code === 'RATE_LIMITED') {
+        showToast('Spot ini sudah dikonfirmasi dalam 1 jam terakhir. Terima kasih!');
+        return;
+      }
       console.error('Gagal menyimpan verifikasi:', err);
       showToast('Gagal menyimpan verifikasi. Coba lagi nanti.');
     });

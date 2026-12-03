@@ -5,3 +5,4 @@ node_modules/
 dist/
 .workbuddy-ai/
 .zcode/
+.idea/

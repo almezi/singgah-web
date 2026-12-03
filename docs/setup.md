@@ -30,10 +30,9 @@ an optional `.env.local` (gitignored) can override it. `.gitignore` already igno
 
 ## 1. Owner gates (do these first)
 
-1. ✅ Done 2026-11-14 — Supabase project created; the owner pastes its **project URL** and
-   **anon key** into `js/config.js` personally (Wave 0 step F2 migrates them into
-   `src/lib/config.js` — OQ-15).
-   Never copy the `service_role` key into any file under `index.html`, `css/`, `js/`, or `data/`.
+1. ✅ Done 2026-11-14 — Supabase project created; the **project URL** and **anon key** live in
+   `src/lib/config.js` (the old `js/config.js` was deleted 2026-11-24).
+   Never copy the `service_role` key into any file under `index.html`, `tinjau.html`, `src/` or `data/`.
 2. **Open (deferred 2026-11-14, OQ-14)** — Vercel account; needed before deploy (P1) only. On
    signup, skip the "Import Git Repository" screen (we deploy via `npx vercel --prod`).
 3. ✅ Done 2026-11-09 — gate G3: verification writes use the `bump_verified` Postgres function

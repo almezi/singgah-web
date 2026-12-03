@@ -217,3 +217,13 @@ One row = one visitor's suggested correction for one spot.
 
 The browser still uses only the anon key. The owner's login session plus `is_admin()` in RLS is
 what gives extra rights. The `service_role` key is never in the frontend.
+
+### 7.5 Hardening (2026-12-03, `supabase/hardening.sql` and `spam-limits.sql`)
+
+- `admins`: all privileges revoked from `anon` and `authenticated`. Only `is_admin()` (security
+  definer) reads it.
+- `spots` insert for `anon` is a **column grant**: name, type, lat, lng, water, hours,
+  bike_parking, women_friendly, notes, status, source, last_verified_at. `id` and `created_at`
+  always come from their defaults. The RLS `WITH CHECK` still forces `pending` + `user`.
+- Triggers `spots_limit_pending` (200 pending user spots) and `spot_suggestions_limit_pending`
+  (300 pending, 5 per spot, under an advisory lock) also set `created_at` on the server.
