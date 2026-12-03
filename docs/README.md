@@ -22,6 +22,7 @@ one-paragraph description of every file lives in `docs/guided-tour.md`.*
 | See locked decisions, open questions, contradictions | `decision-log.md` |
 | Why there is no React / React Native conversion | `decision-log.md` §F |
 | Choose a git branching strategy | `branching-strategy.md` |
+| See the roast, how Singgah differs from similar apps, the improvement tasks and the branching for them | `improvement-plan.md` |
 | Read one paragraph about every file | `guided-tour.md` |
 | Understand where the seed data comes from | `research-osm-seeding.md` |
 | Read the owner-researched trip playbook (source of the playbook spots) | `research-playbook-source.md` |
