@@ -81,7 +81,9 @@ async function addPending(payload) {
 async function markVerified(spotId) {
   const ok = await bumpVerified(spotId);
   if (ok === false) {
-    throw new Error('Verifikasi dibatasi: satu spot maksimal sekali per jam.');
+    const err = new Error('Verifikasi dibatasi: satu spot maksimal sekali per jam.');
+    err.code = 'RATE_LIMITED'; // App.vue memakai kode ini untuk toast yang berbeda
+    throw err;
   }
   const spot = spots.value.find((s) => s.id === spotId);
   if (spot) spot.last_verified_at = new Date().toISOString();

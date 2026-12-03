@@ -141,7 +141,7 @@ One composable holds all list/map state; `App.vue` owns it and passes it down as
 | `TYPES` | `string[]` | `masjid_besar · musala · terminal · spbu · rest_area` |
 | `load()` | `async () => void` | initial read |
 | `addPending(payload)` | `async () => void` | submit + record in `pendingMine` |
-| `markVerified(spotId)` | `async () => void` | `bumpVerified` + refresh the row |
+| `markVerified(spotId)` | `async () => void` | `bumpVerified` + refresh the row; throws an error with `code === 'RATE_LIMITED'` when the spot was confirmed in the last hour |
 
 `src/composables/useGeolocation.js` (owned by F): `useGeolocation()` →
 `{ position: ref<{lat,lng}|null>, loading, locate() }`. `locate()` resolves `{lat,lng}` or shows
