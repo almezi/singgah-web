@@ -35,6 +35,25 @@ Related honesty strings:
 | v0.3.0 filter chips | `Mandi gratis` · `Boleh tidur` · `Aman malam` |
 | v0.3.0 warning select label | `Peringatan` (options: `Tutup` · `Terkunci malam hari` · `Tidak aman`; default `Tidak ada peringatan`) |
 
+## 1b. v0.4.0 strings (OQ-23)
+
+| Element | Text |
+|---|---|
+| Start panel title | `Butuh apa sekarang?` |
+| Buttons | `Mandi` · `Tidur` · `Salat` · `Air` |
+| Locating | `Mencari lokasi…` |
+| No match | `Belum ada spot yang cocok di sekitar sini.` |
+| No location, matches unsorted | `Lokasi belum tersedia, daftar tidak diurutkan dari jarak.` |
+| Add route button | `Muat rute GPX` |
+| Clear route | `Hapus rute` |
+| Bad file | `Berkas GPX tidak bisa dibaca.` |
+| File too big | `Berkas terlalu besar (maksimal 5 MB).` |
+| Route list title | `50 km berikutnya` |
+| Route list row | `12 km di depan` |
+| No location note | `Dihitung dari awal rute karena lokasi belum tersedia.` |
+| Nothing ahead | `Tidak ada spot di jalur 50 km ke depan.` |
+| Hint for dimmed pins (under the route title) | `Pin pudar = lebih dari 3 km dari rute` |
+
 ## 2. Screen-by-screen catalog
 
 ### Home / list

@@ -19,6 +19,8 @@ const props = defineProps({
   spots: { type: Array, default: () => [] }, // approved-only + pre-filtered upstream (A3/A4)
   pinMode: { type: Boolean, default: false }, // true = tap the map to drop the add-spot pin (A6)
   selectedId: { type: String, default: null }, // id spot yang detailnya sedang terbuka (integrator)
+  route: { type: Array, default: null }, // v0.4.0: titik rute GPX [{lat,lng}] atau null
+  corridorIds: { type: Set, default: null }, // v0.4.0: id spot ≤3 km dari rute; yang lain dipudarkan. null = tanpa rute
 });
 const emit = defineEmits(['select', 'pin-placed']);
 
@@ -48,6 +50,7 @@ const LEGEND = Object.entries(SPOT_TYPES).map(([type, t]) => ({
 const mapEl = ref(null); // template ref → #map
 let map = null;
 let markerLayer = null;
+let routeLayer = null; // v0.4.0: garis rute GPX
 let tempPin = null;
 let resizeHandler = null;
 let markersById = new Map(); // id → { marker, spot, style } — untuk sorotan pin terpilih
@@ -123,6 +126,7 @@ function redrawMarkers() {
       title: spot.name || '',
       riseOnHover: true,
       zIndexOffset: selected ? 1000 : 0, // pin terpilih selalu di atas
+      opacity: props.corridorIds && !props.corridorIds.has(spot.id) ? 0.35 : 1, // di luar koridor rute: pudar
     });
     marker.on('click', () => emit('select', spot.id)); // A7: props down, events up
     markerLayer.addLayer(marker);
@@ -184,6 +188,28 @@ function exitPinMode() {
     tempPin = null;
   }
 }
+
+// v0.4.0: gambar rute (garis putih di bawah garis biru agar terbaca di atas peta) lalu
+// arahkan peta ke seluruh rute. Di ponsel, sisakan ruang untuk sheet yang menutup bawah layar.
+function drawRoute() {
+  if (!map) return;
+  if (routeLayer) {
+    routeLayer.remove();
+    routeLayer = null;
+  }
+  if (!props.route || props.route.length < 2) return;
+  const latlngs = props.route.map((p) => [p.lat, p.lng]);
+  const casing = L.polyline(latlngs, { color: '#ffffff', weight: 8, opacity: 0.9, interactive: false });
+  const line = L.polyline(latlngs, { color: '#0e7490', weight: 4, opacity: 1, interactive: false });
+  routeLayer = L.layerGroup([casing, line]).addTo(map);
+  const mobile = window.innerWidth < 992;
+  map.fitBounds(line.getBounds(), {
+    paddingTopLeft: [30, 30],
+    paddingBottomRight: [30, mobile ? Math.round(window.innerHeight * 0.5) : 30],
+  });
+}
+watch(() => props.route, drawRoute);
+watch(() => props.corridorIds, scheduleRedraw);
 
 // A4: search/chips filtering happens upstream (filteredSpots) — we only redraw (debounced).
 watch(() => props.spots, scheduleRedraw);
@@ -267,6 +293,7 @@ onMounted(() => {
   window.addEventListener('resize', resizeHandler);
 
   redrawMarkers(); // initial draw with whatever the prop already holds
+  drawRoute();
   if (props.pinMode) enterPinMode(); // A6: honour a pinMode that is already true at mount
 });
 

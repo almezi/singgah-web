@@ -3,12 +3,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useSpots } from './useSpots';
 
-const { spots, query, type, flags, filteredSpots } = useSpots();
+const { spots, query, type, flags, need, filteredSpots } = useSpots();
 
 beforeEach(() => {
   query.value = '';
   type.value = '';
   flags.value = [];
+  need.value = '';
   spots.value = [
     { id: '1', name: 'Masjid Jogokariyan', type: 'masjid_besar', can_sleep: true },
     { id: '2', name: 'Terminal Giwangan', type: 'terminal' },
@@ -47,6 +48,18 @@ describe('filteredSpots', () => {
     flags.value = ['can_sleep'];
     type.value = 'terminal';
     expect(filteredSpots.value).toHaveLength(0);
+  });
+
+  it('kebutuhan Salat menyaring jenis, digabung dengan pencarian', () => {
+    need.value = 'salat';
+    expect(filteredSpots.value.map((s) => s.id)).toEqual(['1', '3']);
+    query.value = 'ikhlas';
+    expect(filteredSpots.value.map((s) => s.id)).toEqual(['3']);
+  });
+
+  it('kebutuhan Tidur hanya spot yang can_sleep true', () => {
+    need.value = 'tidur';
+    expect(filteredSpots.value.map((s) => s.id)).toEqual(['1']);
   });
 
   it('nama null tidak membuat error', () => {

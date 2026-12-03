@@ -10,6 +10,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSpots } from './composables/useSpots';
 import { useGeolocation } from './composables/useGeolocation';
+import { useRoute } from './composables/useRoute';
+import { alongRouteKm, sortByDistance, spotsAlongRoute } from './lib/geo';
 import { showToast } from './lib/toast';
 import DarkModeToggle from './components/DarkModeToggle.vue';
 import MapPane from './components/MapPane.vue';
@@ -25,13 +27,47 @@ const {
   query,
   type,
   flags,
+  need,
   filteredSpots,
   load,
   addPending,
   markVerified,
   suggestChange,
 } = useSpots();
-const { position: userPos } = useGeolocation();
+const { position: userPos, loading: locating, locate } = useGeolocation();
+const { route, loadFile, clear: clearRoute } = useRoute();
+
+// v0.4.0 (OQ-23): spot dalam koridor 3 km dari rute, dihitung sekali per (rute, daftar spot).
+// Tidak bergantung pada pencarian/chip, jadi mengetik di kotak cari tidak menghitung ulang.
+const corridorItems = computed(() =>
+  route.value
+    ? spotsAlongRoute(spots.value, route.value, { maxKm: Infinity, corridorKm: 3 })
+    : null,
+);
+const corridorIds = computed(() =>
+  corridorItems.value ? new Set(corridorItems.value.map((i) => i.spot.id)) : null,
+);
+
+// '50 km berikutnya': koridor ∩ saringan aktif, di depan posisi pengguna (atau awal rute
+// bila lokasi belum ada), sampai 50 km, urut mengikuti rute.
+const routeItems = computed(() => {
+  if (!corridorItems.value) return null;
+  const fromKm = userPos.value ? alongRouteKm(userPos.value, route.value) : 0;
+  const shown = new Set(filteredSpots.value.map((s) => s.id));
+  return corridorItems.value
+    .map((i) => ({ ...i, aheadKm: i.alongKm - fromKm }))
+    .filter((i) => shown.has(i.spot.id) && i.aheadKm >= 0 && i.aheadKm <= 50);
+});
+const routeAhead = computed(() =>
+  routeItems.value ? Object.fromEntries(routeItems.value.map((i) => [i.spot.id, i.aheadKm])) : null,
+);
+
+// Daftar yang tampil: mode rute > kebutuhan terdekat dulu > urutan biasa
+const listSpots = computed(() => {
+  if (routeItems.value) return routeItems.value.map((i) => i.spot);
+  if (need.value && userPos.value) return sortByDistance(filteredSpots.value, userPos.value);
+  return filteredSpots.value;
+});
 
 // Detail: spot yang sedang dibuka (dari kartu maupun penanda)
 const selectedId = ref(null);
@@ -57,13 +93,16 @@ let lastFocused = null;
 function computePeek() {
   const side = sheetEl.value;
   if (!side || isDesktop.value) return;
-  const firstCard = side.querySelector('.spot-list .spot-card');
-  const target = firstCard || side.querySelector('.spot-list .search-wrap');
+  // v0.4.0: peek memperlihatkan kotak cari + tombol 'Butuh apa sekarang?' (bukan lagi kartu pertama)
+  const target =
+    side.querySelector('.spot-list .need-panel') ||
+    side.querySelector('.spot-list .spot-card') ||
+    side.querySelector('.spot-list .search-wrap');
   if (!target) {
     peekPx = PEEK_FALLBACK;
     return;
   }
-  // Peek memperlihatkan kontrol + satu kartu tanpa menutupi lebih dari separuh peta.
+  // Peek memperlihatkan kontrol utama tanpa menutupi lebih dari separuh peta.
   peekPx = Math.min(
     Math.round(target.offsetTop + target.offsetHeight + 12),
     Math.round(window.innerHeight * 0.48),
@@ -154,6 +193,21 @@ const isDesktop = ref(mqDesktop.matches);
 function onMqChange(e) {
   isDesktop.value = e.matches;
   nextTick(computePeek); // kembali ke ponsel → ukur ulang tinggi peek
+}
+
+// v0.4.0: ketuk kebutuhan → cari lokasi → daftar terdekat dulu → buka spot terdekat.
+// Lokasi ditolak = tetap jalan: daftar tidak berurut dan SpotList memberi tahu.
+async function onNeed(value) {
+  need.value = value;
+  if (!value) return;
+  try {
+    await locate();
+  } catch {
+    // toast 'Lokasi tidak tersedia.' sudah ditampilkan oleh useGeolocation
+  }
+  await nextTick();
+  const first = listSpots.value[0];
+  if (need.value === value && userPos.value && first) openDetail(first.id);
 }
 
 function closeDetail() {
@@ -345,15 +399,21 @@ onBeforeUnmount(() => {
       />
       <SpotList
         v-else
-        :spots="filteredSpots"
+        :spots="listSpots"
         :query="query"
         :type="type"
         :flags="flags"
+        :need="need"
+        :locating="locating"
+        :route-ahead="routeAhead"
         :pending-mine="pendingMine"
         :user-pos="userPos"
         @update:query="query = $event"
         @update:type="type = $event"
         @update:flags="flags = $event"
+        @update:need="onNeed"
+        @load-route="loadFile"
+        @clear-route="clearRoute"
         @select="openDetail"
       />
 
@@ -365,6 +425,8 @@ onBeforeUnmount(() => {
       :spots="filteredSpots"
       :pin-mode="addActive"
       :selected-id="selectedId"
+      :route="route"
+      :corridor-ids="corridorIds"
       @select="openDetail"
       @pin-placed="onPinPlaced"
     />

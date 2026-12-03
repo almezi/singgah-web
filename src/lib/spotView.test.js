@@ -7,6 +7,7 @@ import {
   confirmedText,
   isUnknown,
   matchesFlags,
+  matchesNeed,
   relTime,
   triLabel,
   verifyText,
@@ -117,5 +118,37 @@ describe('TRUST_FIELDS / matchesFlags', () => {
   it('beberapa chip harus terpenuhi semua', () => {
     const spot = { can_sleep: true, free_shower: false };
     expect(matchesFlags(spot, ['can_sleep', 'free_shower'])).toBe(false);
+  });
+});
+
+describe('matchesNeed', () => {
+  it('tanpa kebutuhan: semua lolos', () => {
+    expect(matchesNeed({}, '')).toBe(true);
+  });
+
+  it('mandi: free_shower true atau kran mandi', () => {
+    expect(matchesNeed({ free_shower: true }, 'mandi')).toBe(true);
+    expect(matchesNeed({ water: 'kran_mandi' }, 'mandi')).toBe(true);
+    expect(matchesNeed({ free_shower: false, water: 'wudhu_only' }, 'mandi')).toBe(false);
+    expect(matchesNeed({ free_shower: null, water: null }, 'mandi')).toBe(false);
+  });
+
+  it('tidur: hanya can_sleep true', () => {
+    expect(matchesNeed({ can_sleep: true }, 'tidur')).toBe(true);
+    expect(matchesNeed({ can_sleep: false }, 'tidur')).toBe(false);
+    expect(matchesNeed({ can_sleep: null }, 'tidur')).toBe(false);
+  });
+
+  it('salat: masjid besar dan musala saja', () => {
+    expect(matchesNeed({ type: 'masjid_besar' }, 'salat')).toBe(true);
+    expect(matchesNeed({ type: 'musala' }, 'salat')).toBe(true);
+    expect(matchesNeed({ type: 'spbu' }, 'salat')).toBe(false);
+  });
+
+  it('air: nilai air yang diketahui selain "tidak ada"', () => {
+    expect(matchesNeed({ water: 'wudhu_only' }, 'air')).toBe(true);
+    expect(matchesNeed({ water: 'air_isi' }, 'air')).toBe(true);
+    expect(matchesNeed({ water: 'tidak_ada' }, 'air')).toBe(false);
+    expect(matchesNeed({ water: null }, 'air')).toBe(false);
   });
 });
