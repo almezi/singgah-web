@@ -38,6 +38,13 @@ Run `trust-fields.sql` **last**, after `hardening.sql`. It adds the new columns,
 insert grant and replaces `apply_suggestion()`. Safe to re-run. If you ever re-run `admin.sql` or
 `hardening.sql`, run `trust-fields.sql` again afterwards.
 
+### v0.5.0 file (per-device confirmations)
+
+Run `confirmations.sql` after `trust-fields.sql`. It adds the `spot_confirmations` table, replaces
+`bump_verified` with a version that takes a device token, and adds `confirmation_counts()`. Safe to
+re-run. If you ever re-run `functions/bump_verified.sql`, run `confirmations.sql` again afterwards,
+because the old one-argument function would come back.
+
 ## 2. How to approve a pending spot
 
 **Normal way (v0.2):** sign in at `/tinjau.html` → tab `Spot baru` → `Setujui` or `Tolak`.

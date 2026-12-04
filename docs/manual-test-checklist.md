@@ -267,6 +267,16 @@ Authenticated checks require the owner account; never put its credentials in thi
 - [ ] `Hapus rute` restores the normal list and un-fades all pins; reload also clears the route
 - [ ] Network tab: loading a GPX makes no request (nothing is uploaded)
 
+## J. v0.5.0 per-device confirmations (after `confirmations.sql`)
+
+- [ ] SQL editor: `select count(*) from spot_confirmations;` runs. As anon it is not readable: `select * from spot_confirmations` through the API returns an error or no rows
+- [ ] Press `Masih ada ✓` on a spot: toast `Terima kasih! Verifikasi tercatat.` and the detail shows `Dikonfirmasi 1 pengendara`
+- [ ] Press it again within an hour on the same device: toast about the 1-hour limit, count stays 1
+- [ ] A second browser or a private window can confirm the same spot, and the count becomes 2
+- [ ] A spot nobody confirmed shows no `pengendara` line
+- [ ] Before running the SQL the app still loads and shows no count (the count request fails quietly)
+- [ ] Reviewer account (if added): can sign in at `/tinjau.html` and see the tabs; an account not in `admins` sees `Akun ini tidak punya akses peninjau.`
+
 ## Related docs
 
 - `docs/deployment.md` — deploy steps and free-tier notes
