@@ -199,6 +199,15 @@ additive: sections 1–7 are unchanged. Same change process as §7: lanes report
 | `useRoute()` | `src/composables/useRoute.js` | `{ route, loadFile(file), clear() }` | shared state, memory only. `loadFile` returns true/false and shows the toast itself; files over 5 MB are refused before reading |
 | `useSpots().need` | `src/composables/useSpots.js` | `ref('' \| 'mandi' \| 'tidur' \| 'salat' \| 'air')` | start-panel filter, combined with the existing filters |
 
+### 8.7 v0.5.0 additions (OQ-24)
+
+| Export | File | Shape | Does |
+|---|---|---|---|
+| `getDeviceToken(storage?)` | `src/lib/deviceToken.js` | `=> string` | random 32-hex token kept in `localStorage` key `singgah-device`; a stored value with a wrong shape is replaced; works without storage |
+| `bumpVerified(spotId)` | `src/lib/supabase.js` | `async (uuid) => boolean` | now calls `rpc('bump_verified', { spot_id, device_token })` |
+| `loadConfirmationCounts()` | `src/lib/supabase.js` | `async () => { [spotId]: number }` | `rpc('confirmation_counts')`; any failure returns `{}` |
+| `spot.confirm_count` | `useSpots` | integer, derived | set after `load()` and after `markVerified`; 0 when unknown. Not a database column |
+
 ### 8.2 Public app signatures
 
 | Export | File | Shape | Does |

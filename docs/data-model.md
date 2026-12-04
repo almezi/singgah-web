@@ -254,3 +254,20 @@ The anon insert grant on `spots` (`hardening.sql`) adds `free_shower`, `can_slee
 
 `last_verified_at` is unchanged. The UI text is computed: `Dikonfirmasi hari ini`,
 `Dikonfirmasi N hari lalu`, or `Belum diverifikasi` when null.
+
+
+---
+
+## 9. v0.5.0 additions (approved 2026-12-03, OQ-24; SQL file `supabase/confirmations.sql`)
+
+New table `spot_confirmations`: `id uuid`, `spot_id uuid references spots(id) on delete cascade`,
+`device_token text` (16 to 64 characters of `A-Za-z0-9_-`), `created_at timestamptz default now()`.
+RLS is on with no policies and no grants: anon and signed-in users cannot read or write it
+directly. The token is random and not personal data, and it can be forged.
+
+| Function | Who | Does |
+|---|---|---|
+| `bump_verified(spot_id uuid, device_token text default null)` | anon | With a token: refuses a bad token, an unapproved spot, the same token within 1 hour, or more than 30 confirmations for the spot in the last hour. Otherwise inserts a row and sets `last_verified_at = now()`. Returns `true` / `false`. Without a token: the old behaviour (one bump per spot per hour). Deletes that spot's rows older than 90 days |
+| `confirmation_counts()` | anon | `(spot_id, devices)`: distinct tokens per approved spot in the last 90 days. Numbers only |
+
+`spots` is unchanged. In the app, `spot.confirm_count` is a derived value, not a column.

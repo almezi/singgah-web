@@ -4,7 +4,13 @@
 
 import { computed, ref } from 'vue';
 import { matchesFlags, matchesNeed } from '../lib/spotView';
-import { bumpVerified, insertPendingSpot, insertSuggestion, loadApprovedSpots } from '../lib/supabase';
+import {
+  bumpVerified,
+  insertPendingSpot,
+  insertSuggestion,
+  loadApprovedSpots,
+  loadConfirmationCounts,
+} from '../lib/supabase';
 
 // Jenis spot yang sah (kolom `type`, docs/data-model.md)
 const TYPES = ['masjid_besar', 'musala', 'terminal', 'spbu', 'rest_area'];
@@ -49,6 +55,13 @@ async function load() {
   spots.value = await loadApprovedSpots();
   loadPendingMine();
   dropApprovedFromPending();
+  refreshConfirmCounts(); // tidak ditunggu: jumlah konfirmasi hanya tampilan tambahan
+}
+
+// refreshConfirmCounts() — isi spot.confirm_count (0 bila belum ada). Bukan kolom database.
+async function refreshConfirmCounts() {
+  const counts = await loadConfirmationCounts();
+  for (const spot of spots.value) spot.confirm_count = counts[spot.id] || 0;
 }
 
 // dropApprovedFromPending() — spot yang sudah disetujui owner muncul di daftar publik;
@@ -90,6 +103,7 @@ async function markVerified(spotId) {
   }
   const spot = spots.value.find((s) => s.id === spotId);
   if (spot) spot.last_verified_at = new Date().toISOString();
+  refreshConfirmCounts(); // perangkat ini baru ikut terhitung
 }
 
 // suggestChange(spotId, changes) — kirim saran perubahan lewat insertSuggestion.

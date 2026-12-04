@@ -54,6 +54,12 @@ Related honesty strings:
 | Nothing ahead | `Tidak ada spot di jalur 50 km ke depan.` |
 | Hint for dimmed pins (under the route title) | `Pin pudar = lebih dari 3 km dari rute` |
 
+## 1c. v0.5.0 string (OQ-24)
+
+| Element | Text |
+|---|---|
+| Devices that confirmed (detail view, shown only when N > 0) | `Dikonfirmasi 3 pengendara` |
+
 ## 2. Screen-by-screen catalog
 
 ### Home / list
